@@ -312,8 +312,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.9.0';
+const VER='0.9.1';
 const CHANGES=[
+  ['0.9.1','2026-11-30',['🎬 リプレイ中は、左下に「そのときの速さ」を出すようにしました。実際に遊んでいたときに宇宙の時間がどのくらいの速さで流れていたかがわかります（止まって考えていたところでは0に近づきます）','🎬 下の数字は「止まって考えた時間」から「再生した位置 / 全体の長さ」に変えました']],
   ['0.9.0','2026-11-30',['🎬 リプレイを追加しました。点数の高い3回の観測が自動で残り、タイトルの「リプレイ」から見られます。止まって考えていた時間は消え、宇宙の時間 ×1 で流れるので、自分の神プレイが見られます','🎬 見たい深さや重力源の登場から選べます。横にスワイプすると早送り・巻き戻し（大きく動かすほど速い）、タップで一時停止です','🎬 リプレイはこの版からの観測で残ります']],
   ['0.8.7','2026-11-30',['📶 電波がなくても遊べるようにしました（つながりにくい場所でもすぐ始まる・オフライン中のプレイ記録はつながったときに送る）']],
   ['0.8.6','2026-11-30',['⏸ 偽の真空の泡の中でも、止まれば時間が止まるようになりました（泡の中で時間が流れ続けるしくみをなくしました）']],
@@ -1894,11 +1895,11 @@ function drawHUD(stop){
     txt(BOSS_INFO[boss.kind].name,14,y+17,12,'rgba(220,230,255,0.85)','left',500);
   }
   // 時の流れ
-  const by=H-22-SAB;
-  txt('時の流れ ×'+tfEff.toFixed(2),14,by-8,12,'rgba(190,210,255,0.85)','left',500);
+  const by=H-22-SAB,tfH=RP?RP.spd:tfEff;   // リプレイ中は、遊んでいたときの速さ
+  txt((RP?'そのときの速さ ×':'時の流れ ×')+tfH.toFixed(2),14,by-8,12,RP?'rgba(255,225,180,0.9)':'rgba(190,210,255,0.85)','left',RP?700:500);
   ctx.fillStyle='rgba(120,150,255,0.2)';ctx.fillRect(14,by,96,3);
   const lg=ctx.createLinearGradient(14,0,110,0);lg.addColorStop(0,'#9fc6ff');lg.addColorStop(1,'#ffd9a0');
-  ctx.fillStyle=lg;ctx.fillRect(14,by,96*clamp(tfEff/1.6,0,1),3);
+  ctx.fillStyle=lg;ctx.fillRect(14,by,96*clamp(tfH/1.6,0,1),3);
   // 励起準位
   const need=power<STREAMS.length?LV[power]:LV[power-1],prev=LV[power-1],pr=power<STREAMS.length?clamp((powerXP-prev)/(need-prev),0,1):1;
   txt('パワー n='+power,W-14,by-8,12,'rgba(150,255,170,0.85)','right',500);
@@ -2549,18 +2550,18 @@ function loadState(s0){
 /* ---- 記録 ---- */
 function recNew(){
   const c=8192;
-  RC={v:1,ver:VER,date:Date.now(),n:0,cap:c,x:new Int16Array(c),y:new Int16Array(c),d:new Float32Array(c),s:new Uint16Array(c),cps:[],stop:0,lx:NaN,ly:NaN,want:0,pend:false,saveT:0};
+  RC={v:1,ver:VER,date:Date.now(),n:0,cap:c,x:new Int16Array(c),y:new Int16Array(c),d:new Float32Array(c),s:new Uint16Array(c),r:new Uint8Array(c),cps:[],stop:0,lx:NaN,ly:NaN,want:0,pend:false,saveT:0};
   recCP('s');
 }
 function recGrow(){
   const c=RC.cap*2,g=(A,T)=>{const b=new T(c);b.set(A);return b};
-  RC.x=g(RC.x,Int16Array);RC.y=g(RC.y,Int16Array);RC.d=g(RC.d,Float32Array);RC.s=g(RC.s,Uint16Array);RC.cap=c;
+  RC.x=g(RC.x,Int16Array);RC.y=g(RC.y,Int16Array);RC.d=g(RC.d,Float32Array);RC.s=g(RC.s,Uint16Array);RC.r=g(RC.r,Uint8Array);RC.cap=c;
 }
 function recFrame(dtW,dt,ovl){
   if(!RC||RP)return;
   if(dtW>0||player.x!==RC.lx||player.y!==RC.ly){
     if(RC.n>=RC.cap)recGrow();
-    const i=RC.n++;RC.x[i]=Math.round(player.x*16);RC.y[i]=Math.round(player.y*16);RC.d[i]=dtW;RC.s[i]=Math.min(65535,Math.round(RC.stop*100));RC.stop=0;
+    const i=RC.n++;RC.x[i]=Math.round(player.x*16);RC.y[i]=Math.round(player.y*16);RC.d[i]=dtW;RC.s[i]=Math.min(65535,Math.round(RC.stop*100));RC.r[i]=Math.min(255,Math.round(dt*4000));RC.stop=0;   // r=その1コマの実際の時間(1/4000秒)
   }else if(!ovl)RC.stop+=dt;   // 止まって考えていた時間(再生のときに見せる)
 }
 function recAfter(){if(!RC||RP)return;RC.lx=player.x;RC.ly=player.y;if(RC.want){recCP(RC.want);RC.want=0}}
@@ -2568,7 +2569,7 @@ function rcMark(k){if(RC&&!RP)RC.want=k}
 function recCP(k){if(!RC||RP)return;try{RC.cps.push({fi:RC.n,k,depth:loop+1,boss:boss?boss.kind:null,wt:worldT,st:snapState()})}catch(e){console.error(e);RC=null}}
 function recPack(){
   const n=RC.n;
-  return{v:1,ver:RC.ver,date:RC.date,n,x:RC.x.slice(0,n),y:RC.y.slice(0,n),d:RC.d.slice(0,n),s:RC.s.slice(0,n),cps:RC.cps,score,depth:loop+1,sec:G?G.sec:0};
+  return{v:1,ver:RC.ver,date:RC.date,n,x:RC.x.slice(0,n),y:RC.y.slice(0,n),d:RC.d.slice(0,n),s:RC.s.slice(0,n),r:RC.r.slice(0,n),cps:RC.cps,score,depth:loop+1,sec:G?G.sec:0};
 }
 /* 途中の観測と一緒に、ここまでの記録も残す(「続きから」でつなげる) */
 function recSave(periodic){
@@ -2584,7 +2585,7 @@ function recResume(){
     if(!RC||!RC.pend)return;RC.pend=false;
     if(!o||o.v!==1||o.ver!==VER||!o.n)return;
     const m=o.n,n=RC.n,c=Math.max(8192,1<<Math.ceil(Math.log2(m+n+1))),cat=(A,B,T)=>{const z=new T(c);z.set(A);z.set(B.subarray(0,n),m);return z};
-    RC.x=cat(o.x,RC.x,Int16Array);RC.y=cat(o.y,RC.y,Int16Array);RC.d=cat(o.d,RC.d,Float32Array);RC.s=cat(o.s,RC.s,Uint16Array);RC.cap=c;RC.n=m+n;
+    RC.x=cat(o.x,RC.x,Int16Array);RC.y=cat(o.y,RC.y,Int16Array);RC.d=cat(o.d,RC.d,Float32Array);RC.s=cat(o.s,RC.s,Uint16Array);RC.r=cat(o.r||new Uint8Array(m).fill(67),RC.r,Uint8Array);RC.cap=c;RC.n=m+n;
     RC.cps=o.cps.concat(RC.cps.map(p=>Object.assign(p,{fi:p.fi+m})));RC.date=o.date;
   }).catch(()=>{if(RC)RC.pend=false});
 }
@@ -2616,7 +2617,8 @@ function rpFit(){
 function rpBack(){const a=ACH,s=ST;return{a:structuredClone(a),s:structuredClone(s)}}
 function rpStart(rec,ci){
   if(!RP)RP={keep:rpBack()};
-  Object.assign(RP,{rec,ci,fi:0,nc:0,rate:1,base:1,snaps:[],lastSnap:-9,target:0,think:null,thinkTot:0,rw:0,sw:null,hint:3.5,end:false});
+  let tot=0;for(let i=0;i<rec.n;i++)tot+=rec.d[i];
+  Object.assign(RP,{rec,ci,fi:0,nc:0,rate:1,base:1,snaps:[],lastSnap:-9,target:0,think:null,rw:0,sw:null,hint:3.5,end:false,tot,el:0,win:[],wd:0,wr:0,spd:1});
   deathStop();close();hideTitle();document.body.classList.add('onReplay');
   rpSeekCP(ci);rpFit();
   state='play';ptr=null;timeF=1;tfEff=1;banner=null;music.reset();
@@ -2626,14 +2628,21 @@ function rpStart(rec,ci){
 function rpSeekCP(ci){
   const c=RP.rec.cps[ci];loadState(c.st);
   RP.fi=c.fi;RP.nc=ci+1;
-  RP.target=worldT;RP.thinkTot=0;for(let i=0;i<RP.fi;i++)RP.thinkTot+=RP.rec.s[i]/100;
+  RP.target=worldT;rpPos();
 }
+/* ここまでに流れた宇宙の時間と、遊んでいたときの速さ(直前0.6秒ぶん)を数えなおす */
+function rpPos(){const R=RP.rec;let e=0;for(let i=0;i<RP.fi;i++)e+=R.d[i];RP.el=e;RP.win=[];RP.wd=0;RP.wr=0;RP.spd=1;let i=RP.fi;while(i>0&&RP.wd<0.6){i--;rpWin(i,true)}rpSpd()}
+function rpRd(i){const R=RP.rec;return(R.r?R.r[i]/4000:1/60)+R.s[i]/100}
+function rpWin(i,front){const o={d:RP.rec.d[i],r:rpRd(i)};if(front)RP.win.unshift(o);else RP.win.push(o);RP.wd+=o.d;RP.wr+=o.r;
+  while(RP.win.length>1&&RP.wd-RP.win[0].d>=0.6){const q=RP.win.shift();RP.wd-=q.d;RP.wr-=q.r}}
+function rpSpd(){RP.spd=RP.wr>0?Math.min(3,RP.wd/RP.wr):0}
 /* 記録の1コマぶん、世界を進める(遊んでいたときと同じ順番で) */
 function rpStep(){
   const R=RP.rec,i=RP.fi;
   while(RP.nc<R.cps.length&&R.cps[RP.nc].fi<=i){const c=R.cps[RP.nc++];if(c.fi===i){const w0=worldT;loadState(c.st);RP.target+=worldT-w0}}   // 中間地点ではその時の宇宙に合わせなおす(ずれをためない)
   const s=R.s[i]/100;
-  if(s>=0.4){RP.thinkTot+=s;RP.think={t:s,a:1.8}}else RP.thinkTot+=s;
+  if(s>=0.4&&RP.rate===1)RP.think={t:s,a:1.8};
+  RP.el+=R.d[i];rpWin(i,false);rpSpd();
   player.x=R.x[i]/16;player.y=R.y[i]/16;
   buildWells();gravAt(player.x,player.y);LP=GL;
   advance(R.d[i],1);
@@ -2642,7 +2651,7 @@ function rpStep(){
 }
 function rpSnap(){
   RP.lastSnap=worldT;
-  try{RP.snaps.push({wt:worldT,fi:RP.fi,nc:RP.nc,tt:RP.thinkTot,st:snapState()})}catch(e){return}
+  try{RP.snaps.push({wt:worldT,fi:RP.fi,nc:RP.nc,st:snapState()})}catch(e){return}
   // 新しいものは1秒ごと、20秒より前は10秒ごとに間引く(メモリを食べすぎないように)
   const now=worldT;let lastB=-1;RP.snaps=RP.snaps.filter(p=>{if(now-p.wt<20)return true;const b=Math.floor(p.wt/10);if(b===lastB)return false;lastB=b;return true});
 }
@@ -2653,7 +2662,7 @@ function rpSeek(fi){
   for(const p of RP.snaps)if(p.fi<=fi&&(!best||p.fi>best.fi))best=p;
   for(let k=0;k<R.cps.length;k++){const c=R.cps[k];if(c.fi<=fi&&(!best||c.fi>best.fi)){best=c;bk=k}}
   if(!best||bk>=0)rpSeekCP(Math.max(0,bk));
-  else{loadState(best.st);RP.fi=best.fi;RP.nc=best.nc;RP.thinkTot=best.tt}
+  else{loadState(best.st);RP.fi=best.fi;RP.nc=best.nc;rpPos()}
   RP.snaps=RP.snaps.filter(p=>p.fi<=RP.fi);RP.lastSnap=worldT;
   const t0=performance.now();
   while(RP.fi<fi&&state==='play'&&performance.now()-t0<80)rpStep();
@@ -2691,7 +2700,8 @@ function rpDraw(dt){
   ctx.fillStyle='rgba(150,175,240,0.22)';ctx.fillRect(x0,y,x1-x0,3);
   ctx.fillStyle='rgba(150,200,255,0.9)';ctx.fillRect(x0,y,(x1-x0)*p,3);
   for(const c of R.cps){if(c.k!=='d'&&c.k!=='b')continue;const cx=x0+(x1-x0)*c.fi/R.n;ctx.fillStyle=c.k==='b'?'rgba(255,190,140,0.9)':'rgba(220,230,255,0.9)';ctx.fillRect(cx-1,y-3,2,9)}
-  txt('止まって考えた時間 '+fmtT(RP.thinkTot),x1,y-8,11,'rgba(180,200,240,0.75)','right',500);
+  const mm=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+  txt(mm(RP.el)+' / '+mm(RP.tot),x1,y-8,11,'rgba(180,200,240,0.8)','right',500);
   // 止まって考えていたところ
   if(RP.think&&player){const a=Math.min(1,RP.think.a);txt(RP.think.t.toFixed(1)+'秒 止まって考えた',player.x,player.y-34,12,'rgba(255,236,190,'+a+')','center',800)}
   if(RP.hint>0){const a=Math.min(1,RP.hint);txt('← 巻き戻し　　スワイプ　　早送り →',W/2,H*0.62,13,'rgba(220,232,255,'+(0.9*a)+')','center',800);txt('タップで一時停止',W/2,H*0.62+22,12,'rgba(200,215,250,'+(0.8*a)+')','center',500)}
