@@ -29,6 +29,14 @@ body{background:#02030a;color:var(--ink);font:16px/1.5 var(--f);overflow:hidden;
 #menuB{position:absolute;right:4px;top:calc(4px + env(safe-area-inset-top,0px));width:48px;height:48px;border:0;border-radius:14px;background:transparent;color:var(--ink);display:grid;place-items:center;opacity:.85}
 #menuB svg{width:24px;height:24px}
 body.onTitle #menuB{display:none}
+body.onReplay #menuB,body.onReplay #tip{display:none}
+#rpUI{position:fixed;right:6px;top:calc(6px + env(safe-area-inset-top,0px));z-index:5}
+#rpUI button{border:0;border-radius:14px;background:rgba(10,14,34,.72);color:var(--ink);font:800 14px var(--f);padding:10px 14px}
+.btn.rpRow{display:flex;justify-content:space-between;align-items:center;padding:0 16px;text-align:left}
+.rpRow span{font:600 13px var(--f);opacity:.8}
+.rpChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rpChips button{border:0;border-radius:12px;background:rgba(40,52,100,.9);color:var(--ink);font:800 14px var(--f);padding:10px 12px;min-width:76px}
+.rpChips button.b{background:rgba(110,60,50,.85)}
 #tip{position:absolute;left:0;right:0;top:calc(92px + env(safe-area-inset-top,0px));padding:0 24px;text-align:center;font-size:15px;line-height:1.45;font-weight:800;color:#e6ecff;text-shadow:0 1px 8px rgba(0,0,0,.9);pointer-events:none;opacity:0;transition:opacity .5s}
 #tip.on{opacity:1}
 #tip small{display:block;font-size:13px;font-weight:500;color:#b7c3ea}
@@ -95,9 +103,10 @@ body.onTitle #menuB{display:none}
 #ver.new{color:var(--gold);font-weight:800}
 .tBest{color:var(--sub);font-size:15px;min-height:24px;text-align:center}.tBest b{color:var(--ink)}
 .tMain,.tSub{width:100%;max-width:380px}
-.tSub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.tSub{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
 .tSub button{min-height:76px;border:0;border-radius:16px;background:rgba(26,34,72,.88);color:var(--ink);font:800 14px var(--f);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 4px}
 .tSub svg{width:26px;height:26px}
+.tSub button{white-space:nowrap;font-size:13px;padding:8px 2px}
 .tMain .btn:not(.pri){background:rgba(26,34,72,.88)}
 #a2hChip{display:flex;width:100%;max-width:380px;margin-top:12px;border-radius:14px;background:rgba(13,19,48,.92);overflow:hidden;text-align:left}
 #a2hChip button{background:none;border:0;color:var(--ink);font-family:var(--f)}
@@ -139,6 +148,7 @@ body.onTitle #menuB{display:none}
   </div>
   <div class="tSub">
     <button id="tGal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3" fill="currentColor"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/></svg>図鑑</button>
+    <button id="tRep"><span style="font-size:24px;line-height:26px">🎬</span>リプレイ</button>
     <button id="tAch"><span style="font-size:24px;line-height:26px">🏆</span>実績</button>
     <button id="tSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>設定</button>
     <button id="tHelp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 1 1 3.7 2.7c-.7.3-1 .8-1 1.5v.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>遊び方</button>
@@ -302,9 +312,15 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
+<<<<<<< Updated upstream
 const VER='0.8.7';
 const CHANGES=[
   ['0.8.7','2026-11-30',['📶 電波がなくても遊べるようにしました（つながりにくい場所でもすぐ始まる・オフライン中のプレイ記録はつながったときに送る）']],
+=======
+const VER='0.9.0';
+const CHANGES=[
+  ['0.9.0','2026-11-30',['🎬 リプレイを追加しました。点数の高い3回の観測が自動で残り、タイトルの「リプレイ」から見られます。止まって考えていた時間は消え、宇宙の時間 ×1 で流れるので、自分の神プレイが見られます','🎬 見たい深さや重力源の登場から選べます。横にスワイプすると早送り・巻き戻し（大きく動かすほど速い）、タップで一時停止です','🎬 リプレイはこの版からの観測で残ります']],
+>>>>>>> Stashed changes
   ['0.8.6','2026-11-30',['⏸ 偽の真空の泡の中でも、止まれば時間が止まるようになりました（泡の中で時間が流れ続けるしくみをなくしました）']],
   ['0.8.5','2026-11-30',['⚡ 超速の一撃の予告（点線と光の輪）をなくしました。よく見て、よけてください']],
   ['0.8.4','2026-11-30',['🔕 重力源の「第n段階」や「繭が晴れた」の文字を出さないようにしました。段階が上がったことは、攻撃の変化と音・光で伝わります。登場時の名前はこれまでどおりです']],
@@ -358,8 +374,9 @@ const SHARE_URL='https://docs.google.com/forms/d/e/1FAIpQLScmDFpLPy1ZzuTQKVSeR54
 const LS_ST='photon_st',LS_SET='photon_set',LS_SNAP='photon_s',LS_ACH='photon_ach_v1';
 const $=s=>document.querySelector(s);
 function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+let RC=null,RP=null;   // リプレイ: RC=記録中, RP=再生中
 let WIPING=false;   // すべて初期化の最中は、何も保存しない
-function store(k,v){if(WIPING)return;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function store(k,v){if(WIPING||RP)return;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function unstore(k){try{localStorage.removeItem(k)}catch(e){}}
 let ST={best:0,bestDepth:0,games:0,kills:0,found:['you','photon'],tips:{}};
 let SET={bgm:2,sound:true,vib:true};
@@ -370,14 +387,16 @@ try{const ob=parseInt(localStorage.getItem('geodesic_best_v1')||'0',10)||0;if(ob
 let G=null;   // 1回の観測(1ゲーム)ぶんの記録
 function blankG(){return{kills:0,bosses:0,maxPow:1,hits:0,sec:0,found:[],nearHor:0,bossHit:0,bossT:0,still:0,moved:0}}
 let SAT=0,SAB=0;   // 画面の上下の安全な余白(ノッチ・ホームバー)
-function vib(p){if(SET.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+function vib(p){if(RP)return;if(SET.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
 function OVL(){return $('#ov').classList.contains('on')||!$('#instOv').classList.contains('hidden')}
 
 const cv=document.getElementById('c');
 let ctx=cv.getContext('2d');
 let W=400,H=800,DPR=1;
 const TAU=Math.PI*2;
-const rnd=(a,b)=>a+Math.random()*(b-a);
+let RNGS=1;   // 遊びの乱数のたね(リプレイで同じ宇宙を再現するため)
+function grand(){RNGS=RNGS+0x6D2B79F5|0;let t=Math.imul(RNGS^RNGS>>>15,1|RNGS);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+const rnd=(a,b)=>a+grand()*(b-a), vrnd=(a,b)=>a+Math.random()*(b-a);   // rnd=遊び、vrnd=見た目と音
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const FONT="'M PLUS Rounded 1c','Hiragino Sans','Noto Sans JP',system-ui,sans-serif";
 
@@ -424,10 +443,11 @@ function buildStars(){
   const n=Math.round(W*H/2100);
   for(let i=0;i<n;i++){
     const l=Math.random()<0.62?0:(Math.random()<0.72?1:2);
-    stars.push({x:Math.random()*W,y:Math.random()*H,l,b:rnd(0.25,1),h:Math.random()});
+    stars.push({x:Math.random()*W,y:Math.random()*H,l,b:vrnd(0.25,1),h:Math.random()});
   }
 }
 function resize(){
+  if(RP){rpFit();return}   // リプレイ中は記録したときの画面の大きさのまま
   const iw=window.innerWidth, ih=window.innerHeight;
   const oldW=W,oldH=H;
   W=Math.round(Math.min(iw,ih*0.62));H=ih;
@@ -438,6 +458,7 @@ function resize(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   buildSprites();buildStars();
   if(player){player.x=player.x*W/oldW;player.y=player.y*H/oldH}
+  if(state==='play'&&(W!==oldW||H!==oldH))recCP('r');
 }
 window.addEventListener('resize',resize);
 
@@ -502,9 +523,9 @@ const ambient={next:0,bellNext:0,idx:0,pads:null,
     }
     if(n>=this.bellNext&&this.chord){
       const p=this.chord,m=p[(Math.random()*p.length)|0]+(Math.random()<0.4?36:24);
-      bell(m,n+0.05,rnd(0.22,0.42),ambBus,2.8);
-      if(Math.random()<0.3)bell(m+7,n+0.05+rnd(0.25,0.5),0.18,ambBus,2.4);
-      this.bellNext=n+rnd(0.8,2.0);
+      bell(m,n+0.05,vrnd(0.22,0.42),ambBus,2.8);
+      if(Math.random()<0.3)bell(m+7,n+0.05+vrnd(0.25,0.5),0.18,ambBus,2.4);
+      this.bellNext=n+vrnd(0.8,2.0);
     }
   }
 };
@@ -719,12 +740,12 @@ function ring(x,y,n,spd,size,off,rad){
 /* ---------- 演出の粒 ---------- */
 function spark(x,y,n,rgb,spd){
   for(let i=0;i<n&&parts.length<700;i++){
-    const a=rnd(0,TAU),v=rnd(0.2,1)*(spd||160);
-    parts.push({k:0,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:0,max:rnd(0.4,0.9),c:rgb});
+    const a=vrnd(0,TAU),v=vrnd(0.2,1)*(spd||160);
+    parts.push({k:0,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:0,max:vrnd(0.4,0.9),c:rgb});
   }
 }
 function annihilate(x,y){ // 対消滅: 正反対の向きに2本のガンマ線が飛び去る
-  const a=rnd(0,TAU);
+  const a=vrnd(0,TAU);
   for(const d of [0,Math.PI])parts.push({k:2,x,y,vx:Math.cos(a+d)*620,vy:Math.sin(a+d)*620,life:0,max:0.45,c:[255,200,250]});
   ringFx(x,y,26,[255,255,255],0.25);
 }
@@ -779,7 +800,7 @@ const KIND={
   }
 };
 function spawnEnemy(kind,x,y,opt){
-  const e=Object.assign({kind,x,y,t:0,vx:0,vy:0,hp:1,r:12,pts:100,mt:2,hit:0,ph:(Math.random()*16)|0,lag:0,gone:false,dead:false},opt||{});
+  const e=Object.assign({kind,x,y,t:0,vx:0,vy:0,hp:1,r:12,pts:100,mt:2,hit:0,ph:(grand()*16)|0,lag:0,gone:false,dead:false},opt||{});
   KIND[kind].init(e);enemies.push(e);markFound(kind);return e;
 }
 function spawnMass(){
@@ -792,11 +813,11 @@ function spawnWave(n){
   if(loop>=1)pool.push('lancer','spinner','triad');
   const picks=(loop>=2&&n%2===0)?2:1;
   for(let k=0;k<picks;k++){
-    let p=n<=2?'probe':pool[(Math.random()*pool.length)|0];
+    let p=n<=2?'probe':pool[(grand()*pool.length)|0];
     if(p==='spinner'&&enemies.some(e=>e.kind==='spinner'))p='probe';
     if(p==='probe'){const c=2+Math.min(3,loop);for(let i=0;i<c;i++)spawnEnemy('probe',rnd(W*0.12,W*0.88),-20-i*30)}
     else if(p==='triad'){const x0=W/2+rnd(-W*0.12,W*0.12);for(let i=0;i<3;i++)spawnEnemy('triad',x0,-20-i*34,{lag:-i*0.45,ph:i*5})}
-    else if(p==='comet'){const c=1+(Math.random()<0.5?1:0);for(let i=0;i<c;i++){const left=Math.random()<0.5;spawnEnemy('comet',left?-20:W+20,rnd(-20,H*0.2))}}
+    else if(p==='comet'){const c=1+(grand()<0.5?1:0);for(let i=0;i<c;i++){const left=grand()<0.5;spawnEnemy('comet',left?-20:W+20,rnd(-20,H*0.2))}}
     else if(p==='spinner')spawnEnemy('spinner',rnd(W*0.25,W*0.75),-30);
     else if(p==='lancer'){const c=1+(loop>=2?1:0);for(let i=0;i<c;i++)spawnEnemy('lancer',rnd(W*0.15,W*0.85),-30)}
   }
@@ -947,7 +968,7 @@ NB_K.magnetar={
         ctx.stroke()}}
     for(let i=0;i<10;i++){const u=(worldT*0.5+i*0.1)%1,sg=i%2?1:-1,L=43+(i%3)*17,th=0.1+u*(Math.PI-0.2),r=L*Math.sin(th)*Math.sin(th),lx=r*Math.sin(th)*sg,ly=-r*Math.cos(th);
       ctx.fillStyle='rgba(230,200,255,'+(0.8*Math.sin(u*Math.PI))+')';ctx.fillRect(x+lx*c-ly*s-1,y+lx*s+ly*c-1,2,2)}
-    const j=b.quake*3,qx=x+rnd(-j,j),qy=y+rnd(-j,j),R=30+b.pulse*16,rg=ctx.createRadialGradient(qx,qy,0,qx,qy,R);
+    const j=b.quake*3,qx=x+vrnd(-j,j),qy=y+vrnd(-j,j),R=30+b.pulse*16,rg=ctx.createRadialGradient(qx,qy,0,qx,qy,R);
     rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(0.28,'rgba(205,175,255,0.85)');rg.addColorStop(1,'rgba(120,60,255,0)');
     ctx.fillStyle=rg;ctx.beginPath();ctx.arc(qx,qy,R,0,TAU);ctx.fill();
     if(b.pulse>0){ctx.strokeStyle='rgba(255,255,255,'+(b.pulse*0.5)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,24+(1-b.pulse)*120,0,TAU);ctx.stroke()}
@@ -1042,7 +1063,7 @@ NB_K.string={
     if(p2&&s%16===8)for(const q of b.kk)ring(b.x+tx*q.u,b.y+ty*q.u,8+Math.min(8+LAPN(),loop),80*sm(),0,s*0.2,6);
     if((s%32===0||((b.st||1)>=4&&s%16===0))&&s>0){const u=rnd(-W*0.3,W*0.3),L={x:b.x+tx*u,y:b.y+ty*u+20,vy:42*sm(),t:0,id:++b.lid};b.lps.push(L);   // ひもから輪がちぎれて、ふるえながら近づく
       for(let i=0;i<10;i++)fireP(L.x,L.y,0,0,1,{lp:L.id,k:i,hl:1});S2.pluck(mtof(curChord.b+19),0.8)}
-    if((s%32===16||((b.st||1)>=3&&s%32===0))&&!b.wp){const d=Math.random()<0.5?1:-1,lim=W*0.5/Math.cos(b.ang);b.wp={u:-d*lim,d,last:-d*lim};S2.pluck(mtof(curChord.b+12),1.2)}
+    if((s%32===16||((b.st||1)>=3&&s%32===0))&&!b.wp){const d=grand()<0.5?1:-1,lim=W*0.5/Math.cos(b.ang);b.wp={u:-d*lim,d,last:-d*lim};S2.pluck(mtof(curChord.b+12),1.2)}
   },
   proj(b,o,type,ox,oy,ld){
     if(type===1&&o.lp){const L=b.lps.find(q=>q.id===o.lp);
@@ -1102,7 +1123,7 @@ NB_K.lrd={
   },
   proj(b,o,type,ox,oy,ld){
     if(type===0&&b.ph===1){const dx=o.x-b.x,dy=o.y-b.y;   // ガスの繭が光を吸い、赤く弱める
-      if(dx*dx+dy*dy<70*70){o.c=0;const k=Math.exp(-1.6*ld);o.vx*=k;o.vy*=k;if(Math.random()<ld*4)return true}}
+      if(dx*dx+dy*dy<70*70){o.c=0;const k=Math.exp(-1.6*ld);o.vx*=k;o.vy*=k;if(grand()<ld*4)return true}}
     return false},
   hit(b,x,y){const dx=x-b.x,dy=y-b.y;return dx*dx+dy*dy<b.r*b.r},
   draw(b,h){
@@ -1180,7 +1201,7 @@ const NB_SIG={
   hole(b,s,p2){
     // 光子球: 地平線のそばを回る光の輪。しばらく回ってから、ほどけて飛び出す
     if(s%32===16){const R=52;gravAt(b.x+R,b.y);const v=Math.sqrt(Math.hypot(GX,GY)*R),n=14+Math.min(8+LAPN(),loop);
-      for(let i=0;i<n;i++){const a=i*TAU/n+b.t;fireP(b.x+Math.cos(a)*R,b.y+Math.sin(a)*R,a+Math.PI/2,v,0,{ln:1,ps:1,pt:-Math.random()*1.6})}}
+      for(let i=0;i<n;i++){const a=i*TAU/n+b.t;fireP(b.x+Math.cos(a)*R,b.y+Math.sin(a)*R,a+Math.PI/2,v,0,{ln:1,ps:1,pt:-grand()*1.6})}}
   }
 };
 const NB_SIGU={
@@ -1259,7 +1280,7 @@ const NB_AWAKE={
     if(st>=4&&s%4===0)ring(b.x,b.y,6,140*sm(),0,b.orb*2+s*0.3,20)},   // 合体直前のチャープ
   hole(b,s,st){
     b.ja=(b.ja||Math.PI/2)+0.035;if(s%2===0)for(const sg of[0,Math.PI]){const a=b.ja+sg;fireP(b.x+Math.cos(a)*42,b.y+Math.sin(a)*42,a+rnd(-0.03,0.03),(210+loop*5)*sm(),1,{ln:1})}   // 両極のジェット
-    if(st>=4&&s%32===0){const R=52;gravAt(b.x+R,b.y);const v=Math.sqrt(Math.hypot(GX,GY)*R);for(let i=0;i<16;i++){const a=i*TAU/16+b.t;fireP(b.x+Math.cos(a)*R,b.y+Math.sin(a)*R,a-Math.PI/2,v,0,{ln:1,ps:1,pt:-Math.random()*1.6})}}},
+    if(st>=4&&s%32===0){const R=52;gravAt(b.x+R,b.y);const v=Math.sqrt(Math.hypot(GX,GY)*R);for(let i=0;i<16;i++){const a=i*TAU/16+b.t;fireP(b.x+Math.cos(a)*R,b.y+Math.sin(a)*R,a-Math.PI/2,v,0,{ln:1,ps:1,pt:-grand()*1.6})}}},
   worm(b,s,st){
     if(s%16===8){const oi=b.side,ii=1-oi,out=b.m[oi],base=angTo(out.x,out.y),v=(118+loop*4)*sm();
       for(let i=0;i<4;i++){const a=base+(i-1.5)*0.2;fireP(out.x+Math.cos(a)*(b.r+2),out.y+Math.sin(a)*(b.r+2),a,v,1,{wc:0.4,hl:1});b.tw.push({at:s+6,mi:ii,a,v})}}
@@ -1276,26 +1297,28 @@ const NB_AWAKE={
    ガイドは出さない。止まれば時間も止まるので、よく見てよければよい
    速さ: 深さ1・2は控えめ、深さ3からは光の速さに近い弾 */
 function fastV(){return(loop<2?300:380)*sm()}
-function fastQ(b,s,o){(b.fq||(b.fq=[])).push(Object.assign({at:s+1},o));if(ac)S.wave()}
+function fastQ(b,s,o){(b.fq||(b.fq=[])).push(Object.assign({at:s+1,k:b.kind},o));if(ac)S.wave()}   // 予定は値だけで持つ(リプレイの中間地点に写せるように)
 const NB_FAST={
-  pulsar(b,s,st){const a=angTo(b.x,b.y),n=st>=4?3:loop<2?1:2,ds=n===1?[0]:n===2?[-0.22,0.22]:[-0.32,0,0.32];
-    fastQ(b,s,{x:b.x,y:b.y,dirs:ds.map(d=>a+d),kind:'line',fire(q){for(const d of q.dirs)for(let i=0;i<5;i++)fireP(q.x+Math.cos(d)*(26+i*14),q.y+Math.sin(d)*(26+i*14),d,fastV(),0,{ln:1})}})},   // 灯台の光が一瞬こちらを向く
-  magnetar(b,s,st){const n=loop<2?12:16+Math.min(6+LAPN(),loop),off=rnd(0,TAU);
-    fastQ(b,s,{x:b.x,y:b.y,kind:'ring',r:30,fire(q){for(let i=0;i<n;i++){const a=off+i*TAU/n;fireP(q.x+Math.cos(a)*24,q.y+Math.sin(a)*24,a,fastV(),0,{fc:NB-1})}b.pulse=1;flash=Math.max(flash,0.3)}})},   // 巨大フレア: 青い光がいちばん先に届く
-  binary(b,s,st){const o=b.orb,ds=[];for(const c of[0,Math.PI])for(let i=-2;i<=2;i++)ds.push(o+c+i*0.12);
-    fastQ(b,s,{x:b.x,y:b.y,dirs:[o,o+Math.PI],kind:'line',fire(q){for(const d of ds)fireP(q.x+Math.cos(d)*30,q.y+Math.sin(d)*30,d,fastV()*0.9,0,{hl:1});gwaves.push({x:q.x,y:q.y,r:0,amp:12,rot:o})}})},   // 重力波の腕が光の速さで走る
-  hole(b,s,st){const n=loop<2?12:16,off=b.t||0;
-    fastQ(b,s,{x:b.x,y:b.y,kind:'ring',r:52,fire(q){const R=52;gravAt(q.x+R,q.y);const v=Math.max(fastV(),Math.sqrt(Math.hypot(GX,GY)*R)*1.8);for(let i=0;i<n;i++){const a=off+i*TAU/n;fireP(q.x+Math.cos(a)*R,q.y+Math.sin(a)*R,a,v,0,{ln:1})}}})},   // 光子球がくずれ、外へほどけ出す
-  worm(b,s,st){if(!b.m)return;const m=b.m[b.side===undefined?0:b.side],a=angTo(m.x,m.y),ds=[a-0.12,a,a+0.12];
-    fastQ(b,s,{x:m.x,y:m.y,dirs:[a],kind:'line',fire(q){for(const d of ds)fireP(q.x+Math.cos(d)*(b.r+4),q.y+Math.sin(d)*(b.r+4),d,fastV(),1,{hl:1})}})},   // 時空の近道を通ってきた弾
+  pulsar(b,s,st){const a=angTo(b.x,b.y),n=st>=4?3:loop<2?1:2,ds=n===1?[0]:n===2?[-0.22,0.22]:[-0.32,0,0.32];fastQ(b,s,{x:b.x,y:b.y,dirs:ds.map(d=>a+d)})},   // 灯台の光が一瞬こちらを向く
+  magnetar(b,s,st){fastQ(b,s,{x:b.x,y:b.y,n:loop<2?12:16+Math.min(6+LAPN(),loop),off:rnd(0,TAU)})},   // 巨大フレア: 青い光がいちばん先に届く
+  binary(b,s,st){const o=b.orb,ds=[];for(const c of[0,Math.PI])for(let i=-2;i<=2;i++)ds.push(o+c+i*0.12);fastQ(b,s,{x:b.x,y:b.y,dirs:ds,o})},   // 重力波の腕が光の速さで走る
+  hole(b,s,st){fastQ(b,s,{x:b.x,y:b.y,n:loop<2?12:16,off:b.t||0})},   // 光子球がくずれ、外へほどけ出す
+  worm(b,s,st){if(!b.m)return;const m=b.m[b.side===undefined?0:b.side],a=angTo(m.x,m.y);fastQ(b,s,{x:m.x,y:m.y,dirs:[a-0.12,a,a+0.12]})},   // 時空の近道を通ってきた弾
   string(b,s,st){},   // 宇宙ひもは、ちぎれた輪が一気にはじける
-  lrd(b,s,st){if(b.ph!==2)return;const a=angTo(b.x,b.y);
-    fastQ(b,s,{x:b.x,y:b.y,dirs:[a,a+Math.PI],kind:'line',fire(q){for(const d of q.dirs)for(let i=0;i<6;i++)fireP(q.x+Math.cos(d)*(40+i*13),q.y+Math.sin(d)*(40+i*13),d,fastV(),0,{ln:1})}})},   // 相対論的ジェット
-  vacuum(b,s,st){if(!(b.R>30))return;const n=Math.min(14,4+Math.round(b.R/40)),off=rnd(0,TAU),R=b.R;
-    fastQ(b,s,{x:b.x,y:b.y,kind:'ring',r:R,grow:1,fire(q){const R2=b.R;for(let i=0;i<n;i++){const a=off+i*TAU/n,x=q.x+Math.cos(a)*R2,y=q.y+Math.sin(a)*R2;if(x>-10&&x<W+10&&y>-10&&y<H+10)fireP(x,y,a,fastV(),1,{ln:1})}}})}   // 泡の壁が光の速さで押しよせる
+  lrd(b,s,st){if(b.ph!==2)return;const a=angTo(b.x,b.y);fastQ(b,s,{x:b.x,y:b.y,dirs:[a,a+Math.PI]})},   // 相対論的ジェット
+  vacuum(b,s,st){if(!(b.R>30))return;fastQ(b,s,{x:b.x,y:b.y,n:Math.min(14,4+Math.round(b.R/40)),off:rnd(0,TAU)})}   // 泡の壁が光の速さで押しよせる
+};
+const NB_FIRE={
+  pulsar(b,q){for(const d of q.dirs)for(let i=0;i<5;i++)fireP(q.x+Math.cos(d)*(26+i*14),q.y+Math.sin(d)*(26+i*14),d,fastV(),0,{ln:1})},
+  magnetar(b,q){for(let i=0;i<q.n;i++){const a=q.off+i*TAU/q.n;fireP(q.x+Math.cos(a)*24,q.y+Math.sin(a)*24,a,fastV(),0,{fc:NB-1})}b.pulse=1;flash=Math.max(flash,0.3)},
+  binary(b,q){for(const d of q.dirs)fireP(q.x+Math.cos(d)*30,q.y+Math.sin(d)*30,d,fastV()*0.9,0,{hl:1});gwaves.push({x:q.x,y:q.y,r:0,amp:12,rot:q.o})},
+  hole(b,q){const R=52;gravAt(q.x+R,q.y);const v=Math.max(fastV(),Math.sqrt(Math.hypot(GX,GY)*R)*1.8);for(let i=0;i<q.n;i++){const a=q.off+i*TAU/q.n;fireP(q.x+Math.cos(a)*R,q.y+Math.sin(a)*R,a,v,0,{ln:1})}},
+  worm(b,q){for(const d of q.dirs)fireP(q.x+Math.cos(d)*(b.r+4),q.y+Math.sin(d)*(b.r+4),d,fastV(),1,{hl:1})},
+  lrd(b,q){for(const d of q.dirs)for(let i=0;i<6;i++)fireP(q.x+Math.cos(d)*(40+i*13),q.y+Math.sin(d)*(40+i*13),d,fastV(),0,{ln:1})},
+  vacuum(b,q){const R2=b.R;for(let i=0;i<q.n;i++){const a=q.off+i*TAU/q.n,x=q.x+Math.cos(a)*R2,y=q.y+Math.sin(a)*R2;if(x>-10&&x<W+10&&y>-10&&y<H+10)fireP(x,y,a,fastV(),1,{ln:1})}}
 };
 function nbFast(b,s,st){
-  if(b.fq&&b.fq.length){for(const q of b.fq)if(s>=q.at&&!q.done){q.done=1;q.fire(q)}b.fq=b.fq.filter(q=>!q.done)}
+  if(b.fq&&b.fq.length){for(const q of b.fq)if(s>=q.at&&!q.done){q.done=1;if(NB_FIRE[q.k])NB_FIRE[q.k](b,q)}b.fq=b.fq.filter(q=>!q.done)}
   if(b.dex||st<2||!NB_FAST[b.kind])return;
   const per=st>=4?16:32;if(s%per===(b.kind==='pulsar'?6:14))NB_FAST[b.kind](b,s,st);
 }
@@ -1327,9 +1350,9 @@ function onBar(){
       const inf=BOSS_INFO[nextBoss];setBanner('重力異常 — '+inf.name,inf.sub);S.wave();
     }
   }else if(dirPhase==='warn'){
-    if(phaseBars>=2){boss=makeBoss(nextBoss);dirPhase='boss';phaseBars=0;S.boss();markFound(nextBoss);G.bossT=worldT;G.bossHit=0;tip('boss')}
+    if(phaseBars>=2){boss=makeBoss(nextBoss);dirPhase='boss';phaseBars=0;S.boss();markFound(nextBoss);rcMark('b');G.bossT=worldT;G.bossHit=0;tip('boss')}
   }else if(dirPhase==='clear'){
-    if(phaseBars>=3){boss=null;loop++;achDepth();dirPhase='waves';phaseBars=-1;
+    if(phaseBars>=3){boss=null;loop++;achDepth();rcMark('d');dirPhase='waves';phaseBars=-1;
       if(loop%BOSS_ORDER.length===0){setBanner('ビッグバン',(loop/BOSS_ORDER.length+1)+'周目の宇宙は、弾がいっそう速い');flash=1.2;if(ac)gong(S.now())}
       else setBanner('時空の深さ '+(loop+1),'宇宙はさらに速く、濃くなっていく')}
   }
@@ -1393,6 +1416,7 @@ function update(dt){
     if(ac)updateAudio(0,dt);
     return;
   }
+  if(RP){rpUpdate(dt);return}   // リプレイの再生中
   const ovl=OVL();
   if(ovl){ptr=null;moveAcc=0}
   else{G.sec+=dt;if(timeF===0){G.still+=dt;if(G.still>=60)achGive('still')}else G.still=0}
@@ -1404,25 +1428,35 @@ function update(dt){
   const target=Math.min(1.6,(moveAcc/Math.max(dt,1e-4))/REF);moveAcc=0;
   timeF+=(target-timeF)*(1-Math.exp(-(target>timeF?20:9)*dt));
   if(timeF<0.003)timeF=0;
+  player.x=q16(player.x);player.y=q16(player.y);   // 位置は1/16pxにそろえる(リプレイで同じ値を再現するため)
   buildWells();
   gravAt(player.x,player.y);LP=GL;
   tfEff=timeF/Math.max(0.55,LP); // 重力の底にいるほど外の世界は速く進む
-  const dtW=dt*tfEff;
+  const dtW=Math.fround(dt*tfEff);
   if(ac)updateAudio(tfEff,dt);
+  recFrame(dtW,dt,ovl);
+  advance(dtW,tfEff);
+  if(state!=='play')return;
+  recAfter();
+  player.emit=Math.max(0,player.emit-dt*6);
+  tipCheck();
+  // 自機の軌跡
+  const tr=player.trail;
+  if(!tr.length||Math.hypot(tr[tr.length-1].x-player.x,tr[tr.length-1].y-player.y)>3){tr.push({x:player.x,y:player.y});if(tr.length>16)tr.shift()}
+}
+const q16=v=>Math.round(v*16)/16;
+/* 世界の時間を dtW だけ進める(遊びの中身はここだけ。リプレイも同じ関数で進める) */
+function advance(dtW,tf){
   // 拍の進行
   stepPos+=dtW*SPS;
-  while(stepIdx+1<=stepPos){stepIdx++;onStep(stepIdx,clamp((stepPos-stepIdx)/Math.max(0.3,tfEff*SPS),0,0.05))}
+  while(stepIdx+1<=stepPos){stepIdx++;onStep(stepIdx,clamp((stepPos-stepIdx)/Math.max(0.3,tf*SPS),0,0.05))}
   if(dtW>0){
     const n=Math.ceil(dtW/0.02);
     for(let k=0;k<n;k++){sim(dtW/n);collide();if(state!=='play')return}
   }else collide();
   if(state!=='play')return;
   grazeTimer-=dtW;if(grazeTimer<=0)grazeCombo=0;
-  player.emit=Math.max(0,player.emit-dt*6);
-  tipCheck();
-  // 自機の軌跡
-  const tr=player.trail;
-  if(!tr.length||Math.hypot(tr[tr.length-1].x-player.x,tr[tr.length-1].y-player.y)>3){tr.push({x:player.x,y:player.y});if(tr.length>16)tr.shift()}
+  player.x=q16(player.x);player.y=q16(player.y);
 }
 function sim(dt){
   worldT+=dt;
@@ -1524,7 +1558,7 @@ function collide(){
     if(d2<hr*hr&&player.inv<=0){playerHit();return}
     if(!b.g&&d2<(hr+14)*(hr+14)){
       b.g=true;grazeCombo++;grazeTotal++;grazeTimer=2;addScore(30*(loop+1));S.graze(grazeCombo);tip('graze');achGraze();
-      if(parts.length<700)parts.push({k:0,x:(b.x+px)/2,y:(b.y+py)/2,vx:rnd(-40,40),vy:rnd(-40,40),life:0,max:0.4,c:[200,230,255]});
+      if(parts.length<700)parts.push({k:0,x:(b.x+px)/2,y:(b.y+py)/2,vx:vrnd(-40,40),vy:vrnd(-40,40),life:0,max:0.4,c:[200,230,255]});
     }
   }
 }
@@ -1985,7 +2019,7 @@ let ACH=load(LS_ACH,{u:{},st:{}});if(!ACH.u)ACH.u={};if(!ACH.st)ACH.st={};
 function achSave(){store(LS_ACH,ACH)}
 const achN=()=>ACHS.length,achGot=()=>ACHS.filter(a=>ACH.u[a.id]).length;
 let achQ=[],achShowing=false;
-function achGive(id,silent){
+function achGive(id,silent){if(RP)return;
   if(ACH.u[id])return;const a=ACHS.find(x=>x.id===id);if(!a)return;
   ACH.u[id]=Date.now();achSave();
   if(!silent){achQ.push(a);achNext()}
@@ -2044,7 +2078,7 @@ const DEX=[
   {id:'lrd',s:'赤い点',n:'赤い点(リトル・レッド・ドット)',d:'ウェッブ宇宙望遠鏡が初期の宇宙に見つけた、小さく赤い天体。ブラックホールのようなのにX線がほとんど出ず、明るさも揺らがない。濃いガスの繭に包まれて急成長する巨大ブラックホールだとする説が出ているが、まだ決着はついていない。繭が晴れると青いクエーサーがあらわれ、ジェットはこちらを向いたときだけまぶしく光る。'},
   {id:'vacuum',s:'偽の真空',n:'偽の真空',d:'ヒッグス粒子とトップクォークの質量の測定は、今の宇宙の真空が、いちばん安定な状態ではない「準安定」である可能性を示している。どこかで本当の真空の泡が生まれると、光に近い速さで広がり、中では物理法則そのものが変わる。泡の壁を抜けた弾は、法則の違う真空で2つに分かれる。倒すと、新しい宇宙が始まる。'},
 ];
-function markFound(id){
+function markFound(id){if(RP)return;
   if(ST.found.includes(id))return;ST.found.push(id);if(G)G.found.push(id);store(LS_ST,ST);
   if(DEX.every(x=>ST.found.includes(x.id)))achGive('gal');
 }
@@ -2203,7 +2237,7 @@ const TIPS={
   boss:['重力源があらわれた','重いものほど、まわりの時間はゆっくり流れる']
 };
 let tipQ=[],tipNow=null,tipT=0;
-function tip(k){if(ST.tips[k])return;ST.tips[k]=1;store(LS_ST,ST);tipQ.push(k)}
+function tip(k){if(RP||ST.tips[k])return;ST.tips[k]=1;store(LS_ST,ST);tipQ.push(k)}
 function tipUpdate(dt){
   const el=$('#tip');
   if(tipNow){if(!OVL())tipT-=dt;if(tipT<=0||state!=='play'){tipNow=null;el.classList.remove('on')}}
@@ -2216,7 +2250,8 @@ function tipCheck(){
 }
 
 /* ---------- 途中の観測を保存(タイトルへ戻る・アプリを閉じる・ときどき) ---------- */
-function saveSnap(){
+function saveSnap(periodic){
+  if(RP)return;recSave(periodic===true);
   if(state!=='play'||!player||WIPING)return;
   try{
     const d={v:1,W,H,player:{x:player.x,y:player.y,inv:player.inv},shots,bullets,enemies,motes,masses,gwaves,boss,
@@ -2240,9 +2275,11 @@ function restoreSnap(){
 }
 
 /* ---------- 観測の始まりと終わり ---------- */
-function startNew(){deathStop();NEB.seg=null;NEB.next=0;CR.lead=true;CR.on=false;CR.prev='';unstore(LS_SNAP);newGame();state='play';hideTitle();achDay();const h=new Date().getHours();if(h<4)achGive('night')}
+function startNew(){deathStop();NEB.seg=null;NEB.next=0;CR.lead=true;CR.on=false;CR.prev='';unstore(LS_SNAP);RNGS=(Math.random()*4294967296)|0;newGame();state='play';recNew();hideTitle();achDay();const h=new Date().getHours();if(h<4)achGive('night')}
 function gameOver(reason){
   if(state!=='play')return;
+  if(RP){state='over';ptr=null;deathStart();return}   // リプレイ: 余韻だけ見せる
+  recFinish();
   state='over';ptr=null;close();
   ST.games=(ST.games||0)+1;ST.kills=(ST.kills||0)+G.kills;
   G.newBest=score>ST.best&&score>0;if(score>ST.best)ST.best=score;
@@ -2329,7 +2366,7 @@ function paintTitleLogo(){
   const c=el.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
   drawLogo(c,w/2,h*0.68,Math.min(60,w*0.15));
 }
-$('#tCont').onclick=()=>{if(!restoreSnap())return;state='play';hideTitle();setBanner('観測を再開','時空の深さ '+(loop+1));achDay()};
+$('#tCont').onclick=()=>{if(!restoreSnap())return;state='play';recResume();hideTitle();setBanner('観測を再開','時空の深さ '+(loop+1));achDay()};
 $('#tNew').onclick=()=>{
   if(hasCont()){open(`<h2>新しく始める</h2><p>途中の観測は終わりになります</p><div class="row"><button class="btn" id="nN">やめる</button><button class="btn pri" id="nY">始める</button></div>`);
     $('#nN').onclick=close;$('#nY').onclick=()=>{if(restoreSnap()){sendLog('quit')}close();startNew()};}
@@ -2450,7 +2487,7 @@ function deathUpdate(dt){
   }
   if(D.ev===0&&D.t>=D.tEnd){D.ev=1;   // いちばん下の準位: 雲がほどけ、和音だけが残る
     if(ac){const t=S.now();D.pad=softPad(curChord.p.map(m=>m+12),t);if(SET.sound)scat(curChord.p[0]+12,t+0.1,0)}}
-  if(!D.shown&&D.t>=D.tRes){D.shown=true;showResult()}
+  if(!D.shown&&D.t>=D.tRes){D.shown=true;if(RP)rpEndPanel();else showResult()}
 }
 function drawDeath(){
   const D=DEATH,x=D.x,y=D.y,lv=Math.max(1,D.n-D.k);
@@ -2471,7 +2508,7 @@ function drawDeathText(){
   txt('観測終了',W/2,H*0.42,22,'rgba(235,242,255,'+(a*0.95)+')','center',800);
   txt('あなたが放った光は、いまも宇宙を進んでいる',W/2,H*0.42+28,12,'rgba(170,195,245,'+(a*0.85)+')','center',500);
 }
-document.addEventListener('pointerdown',()=>{if(state==='over'&&DEATH&&!DEATH.shown&&DEATH.t>1.2){DEATH.shown=true;showResult()}},true);
+document.addEventListener('pointerdown',()=>{if(state==='over'&&DEATH&&!DEATH.shown&&DEATH.t>1.2){DEATH.shown=true;if(RP)rpEndPanel();else showResult()}},true);
 
 /* ---------- 描画のまとめ ---------- */
 function render(rdt){
@@ -2488,14 +2525,253 @@ function render(rdt){
   if(state==='over'){ctx.fillStyle='rgba(2,3,12,'+(DEATH&&!DEATH.shown?Math.min(0.3,DEATH.t*0.08):0.35)+')';ctx.fillRect(0,0,W,H)}
 }
 
+/* ---------- リプレイ ----------
+   記録するのは「世界の時間が進んだぶん(dtW)」と「そのときの自機の位置」だけ。遊びの乱数はたね(RNGS)から決まるので、
+   同じ順に advance() を呼べば、同じ宇宙がもう一度起きる。再生は世界の時間 ×1 で流す(止まって考えていた時間は消える)
+   中間地点: 観測の始まり・深さの始まり・重力源の登場・再開・画面の大きさが変わったとき。巻き戻しは、再生中に1秒ごとに取る写しから */
+const RP_META='photon_rp_meta',RP_KEEP=3;
+const RDB={p:null,
+  db(){if(!this.p)this.p=new Promise((res,rej)=>{try{const r=indexedDB.open('photon_rp',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return this.p},
+  async tx(mode,fn){const d=await this.db();return new Promise((res,rej)=>{const t=d.transaction('kv',mode),q=fn(t.objectStore('kv'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  get(k){return this.tx('readonly',s=>s.get(k))},put(k,v){return this.tx('readwrite',s=>s.put(v,k))},del(k){return this.tx('readwrite',s=>s.delete(k))}
+};
+function rpMeta(){const m=load(RP_META,[]);return Array.isArray(m)?m:[]}
+function rpMetaSave(m){if(WIPING)return;try{localStorage.setItem(RP_META,JSON.stringify(m))}catch(e){}}
+
+/* 遊びの中身をまるごと写す/戻す */
+function snapState(){
+  return structuredClone({player,shots,bullets,enemies,motes,masses,gwaves,boss,score,lives,power,powerXP,loop,grazeCombo,grazeTimer,grazeTotal,
+    worldT,stepPos,stepIdx,nextExtend,dirPhase,phaseBars,fireAcc,magnetAll,nextBoss,G,RNGS,W,H,SAT,SAB,curChord,flash});
+}
+function loadState(s0){
+  const s=structuredClone(s0),resized=s.W!==W||s.H!==H;
+  ({player,shots,bullets,enemies,motes,masses,gwaves,boss,score,lives,power,powerXP,loop,grazeCombo,grazeTimer,grazeTotal,
+    worldT,stepPos,stepIdx,nextExtend,dirPhase,phaseBars,fireAcc,magnetAll,nextBoss,G,RNGS,W,H,SAT,SAB,curChord,flash}=s);
+  parts=[];wells=[];
+  if(resized&&RP)rpFit();
+}
+
+/* ---- 記録 ---- */
+function recNew(){
+  const c=8192;
+  RC={v:1,ver:VER,date:Date.now(),n:0,cap:c,x:new Int16Array(c),y:new Int16Array(c),d:new Float32Array(c),s:new Uint16Array(c),cps:[],stop:0,lx:NaN,ly:NaN,want:0,pend:false,saveT:0};
+  recCP('s');
+}
+function recGrow(){
+  const c=RC.cap*2,g=(A,T)=>{const b=new T(c);b.set(A);return b};
+  RC.x=g(RC.x,Int16Array);RC.y=g(RC.y,Int16Array);RC.d=g(RC.d,Float32Array);RC.s=g(RC.s,Uint16Array);RC.cap=c;
+}
+function recFrame(dtW,dt,ovl){
+  if(!RC||RP)return;
+  if(dtW>0||player.x!==RC.lx||player.y!==RC.ly){
+    if(RC.n>=RC.cap)recGrow();
+    const i=RC.n++;RC.x[i]=Math.round(player.x*16);RC.y[i]=Math.round(player.y*16);RC.d[i]=dtW;RC.s[i]=Math.min(65535,Math.round(RC.stop*100));RC.stop=0;
+  }else if(!ovl)RC.stop+=dt;   // 止まって考えていた時間(再生のときに見せる)
+}
+function recAfter(){if(!RC||RP)return;RC.lx=player.x;RC.ly=player.y;if(RC.want){recCP(RC.want);RC.want=0}}
+function rcMark(k){if(RC&&!RP)RC.want=k}
+function recCP(k){if(!RC||RP)return;try{RC.cps.push({fi:RC.n,k,depth:loop+1,boss:boss?boss.kind:null,wt:worldT,st:snapState()})}catch(e){console.error(e);RC=null}}
+function recPack(){
+  const n=RC.n;
+  return{v:1,ver:RC.ver,date:RC.date,n,x:RC.x.slice(0,n),y:RC.y.slice(0,n),d:RC.d.slice(0,n),s:RC.s.slice(0,n),cps:RC.cps,score,depth:loop+1,sec:G?G.sec:0};
+}
+/* 途中の観測と一緒に、ここまでの記録も残す(「続きから」でつなげる) */
+function recSave(periodic){
+  if(!RC||RC.pend||state!=='play')return;
+  const now=performance.now();if(periodic&&now-RC.saveT<25000)return;RC.saveT=now;   // ときどきの保存は25秒に1回。タイトルへ戻る・閉じるときは必ず
+  try{RDB.put('cur',recPack()).catch(()=>{})}catch(e){}
+}
+function recResume(){
+  RNGS=(Math.random()*4294967296)|0;
+  if(RC&&RC.ver===VER){RC.lx=NaN;recCP('c');return}   // タイトルに戻っただけ: 手元の記録に続ける
+  recNew();RC.cps[0].k='c';RC.pend=true;
+  RDB.get('cur').then(o=>{
+    if(!RC||!RC.pend)return;RC.pend=false;
+    if(!o||o.v!==1||o.ver!==VER||!o.n)return;
+    const m=o.n,n=RC.n,c=Math.max(8192,1<<Math.ceil(Math.log2(m+n+1))),cat=(A,B,T)=>{const z=new T(c);z.set(A);z.set(B.subarray(0,n),m);return z};
+    RC.x=cat(o.x,RC.x,Int16Array);RC.y=cat(o.y,RC.y,Int16Array);RC.d=cat(o.d,RC.d,Float32Array);RC.s=cat(o.s,RC.s,Uint16Array);RC.cap=c;RC.n=m+n;
+    RC.cps=o.cps.concat(RC.cps.map(p=>Object.assign(p,{fi:p.fi+m})));RC.date=o.date;
+  }).catch(()=>{if(RC)RC.pend=false});
+}
+/* 観測が終わったら、点数の高い3回ぶんだけ残す */
+function recFinish(){
+  if(!RC||RP)return;
+  const r=recPack();RC=null;
+  RDB.del('cur').catch(()=>{});
+  if(!(r.score>0)||r.n<10)return;
+  const meta=rpMeta();
+  if(meta.length>=RP_KEEP&&r.score<=meta[meta.length-1].score)return;
+  const id='r'+r.date+'_'+r.score;
+  RDB.put(id,r).then(()=>{
+    const m=rpMeta().filter(x=>x.id!==id);m.push({id,score:r.score,depth:r.depth,date:r.date,ver:r.ver,sec:r.sec});
+    m.sort((a,b)=>b.score-a.score);
+    while(m.length>RP_KEEP){const x=m.pop();RDB.del(x.id).catch(()=>{})}
+    rpMetaSave(m);
+  }).catch(()=>{});
+}
+
+/* ---- 再生 ---- */
+function rpFit(){
+  const iw=window.innerWidth,ih=window.innerHeight,k=Math.min(iw/W,ih/H);
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  cv.style.width=Math.round(W*k)+'px';cv.style.height=Math.round(H*k)+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);buildSprites();buildStars();
+}
+function rpBack(){const a=ACH,s=ST;return{a:structuredClone(a),s:structuredClone(s)}}
+function rpStart(rec,ci){
+  if(!RP)RP={keep:rpBack()};
+  Object.assign(RP,{rec,ci,fi:0,nc:0,rate:1,base:1,snaps:[],lastSnap:-9,target:0,think:null,thinkTot:0,rw:0,sw:null,hint:3.5,end:false});
+  deathStop();close();hideTitle();document.body.classList.add('onReplay');
+  rpSeekCP(ci);rpFit();
+  state='play';ptr=null;timeF=1;tfEff=1;banner=null;music.reset();
+  const c=rec.cps[ci];setBanner(c.k==='b'?'リプレイ — '+BOSS_INFO[c.boss].name:'リプレイ — 時空の深さ '+c.depth,'スワイプで早送り・巻き戻し');
+  rpUI();
+}
+function rpSeekCP(ci){
+  const c=RP.rec.cps[ci];loadState(c.st);
+  RP.fi=c.fi;RP.nc=ci+1;
+  RP.target=worldT;RP.thinkTot=0;for(let i=0;i<RP.fi;i++)RP.thinkTot+=RP.rec.s[i]/100;
+}
+/* 記録の1コマぶん、世界を進める(遊んでいたときと同じ順番で) */
+function rpStep(){
+  const R=RP.rec,i=RP.fi;
+  while(RP.nc<R.cps.length&&R.cps[RP.nc].fi<=i){const c=R.cps[RP.nc++];if(c.fi===i){const w0=worldT;loadState(c.st);RP.target+=worldT-w0}}   // 中間地点ではその時の宇宙に合わせなおす(ずれをためない)
+  const s=R.s[i]/100;
+  if(s>=0.4){RP.thinkTot+=s;RP.think={t:s,a:1.8}}else RP.thinkTot+=s;
+  player.x=R.x[i]/16;player.y=R.y[i]/16;
+  buildWells();gravAt(player.x,player.y);LP=GL;
+  advance(R.d[i],1);
+  RP.fi++;
+  if(state==='play'&&worldT-RP.lastSnap>=1)rpSnap();
+}
+function rpSnap(){
+  RP.lastSnap=worldT;
+  try{RP.snaps.push({wt:worldT,fi:RP.fi,nc:RP.nc,tt:RP.thinkTot,st:snapState()})}catch(e){return}
+  // 新しいものは1秒ごと、20秒より前は10秒ごとに間引く(メモリを食べすぎないように)
+  const now=worldT;let lastB=-1;RP.snaps=RP.snaps.filter(p=>{if(now-p.wt<20)return true;const b=Math.floor(p.wt/10);if(b===lastB)return false;lastB=b;return true});
+}
+/* 記録の fi コマ目へ飛ぶ: その手前でいちばん近い写し(または中間地点)から、計算しなおして追いつく */
+function rpSeek(fi){
+  const R=RP.rec;fi=Math.max(0,Math.min(R.n,fi));
+  let best=null,bk=-1;
+  for(const p of RP.snaps)if(p.fi<=fi&&(!best||p.fi>best.fi))best=p;
+  for(let k=0;k<R.cps.length;k++){const c=R.cps[k];if(c.fi<=fi&&(!best||c.fi>best.fi)){best=c;bk=k}}
+  if(!best||bk>=0)rpSeekCP(Math.max(0,bk));
+  else{loadState(best.st);RP.fi=best.fi;RP.nc=best.nc;RP.thinkTot=best.tt}
+  RP.snaps=RP.snaps.filter(p=>p.fi<=RP.fi);RP.lastSnap=worldT;
+  const t0=performance.now();
+  while(RP.fi<fi&&state==='play'&&performance.now()-t0<80)rpStep();
+  RP.target=worldT;RP.think=null;
+}
+/* 今から世界の時間で back 秒前は、何コマ目か */
+function rpBackFi(back){const R=RP.rec;let i=RP.fi,t=0;while(i>0&&t<back){i--;t+=R.d[i]}return i}
+function rpUpdate(dt){
+  const R=RP.rec,rate=RP.rate;
+  RP.hint=Math.max(0,RP.hint-dt);
+  if(RP.think){RP.think.a-=dt;if(RP.think.a<=0)RP.think=null}
+  if(rate>0){
+    RP.target=Math.min(RP.target+dt*rate,worldT+0.6*Math.max(1,rate));
+    const t0=performance.now();
+    while(worldT<RP.target&&RP.fi<R.n&&state==='play'){rpStep();if(performance.now()-t0>22){RP.target=worldT;break}}
+    if(state==='play'&&RP.fi>=R.n&&!RP.end){RP.end=true;RP.rate=RP.base=0;rpEndPanel()}
+  }else if(rate<0){
+    RP.rw+=dt;if(RP.rw>=0.09){const back=RP.rw*-rate;RP.rw=0;rpSeek(rpBackFi(back))}
+  }
+  // 見た目: 再生中は時間がいつも流れている
+  timeF=rate===0?0:1;tfEff=rate===0?0:1;
+  if(ac)updateAudio(tfEff,dt);
+  if(ac&&master){const m=Math.abs(rate)>1.5||rate<0;master.gain.setTargetAtTime(m?0.0001:0.85,ac.currentTime,0.05)}
+  if(player){player.emit=Math.max(0,player.emit-dt*6);const tr=player.trail;if(!tr.length||Math.hypot(tr[tr.length-1].x-player.x,tr[tr.length-1].y-player.y)>3){tr.push({x:player.x,y:player.y});if(tr.length>16)tr.shift()}}
+}
+function rpDraw(dt){
+  if(!RP||!RP.rec)return;
+  const R=RP.rec,rate=RP.rate,by=H-SAB-96;
+  // 上: いまの速さ
+  const lab=rate===0?'❚❚ 一時停止':rate<0?'⏪ ×'+(-rate).toFixed(rate>-2?1:0):rate===1?'▶ ×1':'⏩ ×'+rate.toFixed(rate<2?1:0);
+  ctx.fillStyle='rgba(8,12,30,0.6)';const tw=150;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(W/2-tw/2,58+SAT,tw,26,13);else ctx.rect(W/2-tw/2,58+SAT,tw,26);ctx.fill();
+  txt('REPLAY  '+lab,W/2,76+SAT,12,'rgba(220,232,255,0.95)','center',800);
+  // 下: どこまで見たか(中間地点の目じるしつき)
+  const x0=24,x1=W-24,y=by+22,p=R.n?RP.fi/R.n:0;
+  ctx.fillStyle='rgba(150,175,240,0.22)';ctx.fillRect(x0,y,x1-x0,3);
+  ctx.fillStyle='rgba(150,200,255,0.9)';ctx.fillRect(x0,y,(x1-x0)*p,3);
+  for(const c of R.cps){if(c.k!=='d'&&c.k!=='b')continue;const cx=x0+(x1-x0)*c.fi/R.n;ctx.fillStyle=c.k==='b'?'rgba(255,190,140,0.9)':'rgba(220,230,255,0.9)';ctx.fillRect(cx-1,y-3,2,9)}
+  txt('止まって考えた時間 '+fmtT(RP.thinkTot),x1,y-8,11,'rgba(180,200,240,0.75)','right',500);
+  // 止まって考えていたところ
+  if(RP.think&&player){const a=Math.min(1,RP.think.a);txt(RP.think.t.toFixed(1)+'秒 止まって考えた',player.x,player.y-34,12,'rgba(255,236,190,'+a+')','center',800)}
+  if(RP.hint>0){const a=Math.min(1,RP.hint);txt('← 巻き戻し　　スワイプ　　早送り →',W/2,H*0.62,13,'rgba(220,232,255,'+(0.9*a)+')','center',800);txt('タップで一時停止',W/2,H*0.62+22,12,'rgba(200,215,250,'+(0.8*a)+')','center',500)}
+}
+function rpUI(){
+  let u=$('#rpUI');
+  if(!u){u=document.createElement('div');u.id='rpUI';u.innerHTML='<button id="rpX">✕ もどる</button>';document.body.appendChild(u);
+    $('#rpX').onclick=e=>{e.stopPropagation();rpExit()}}
+  u.classList.remove('hidden');
+}
+function rpEndPanel(){
+  if(!RP)return;RP.rate=RP.base=0;
+  open(`<div class="chl">REPLAY</div><h2>リプレイ終了</h2><p class="small">点数 ${RP.rec.score.toLocaleString()} ・ 深さ ${RP.rec.depth}</p>
+    <button class="btn pri" id="reA">この場面をもう一度</button><button class="btn" id="reL">ほかの場面を選ぶ</button><button class="btn" id="reT">タイトルへ</button>`);
+  $('#reA').onclick=()=>{const r=RP.rec,c=RP.ci;rpStart(r,c)};
+  $('#reL').onclick=()=>{const r=RP.rec,id=RP.id;rpExit();rpScenes(r,id)};
+  $('#reT').onclick=()=>rpExit();
+}
+function rpExit(){
+  if(!RP)return;
+  const k=RP.keep;state='title';RP=null;ACH=k.a;ST=k.s;
+  if(ac&&master)master.gain.setTargetAtTime(0.85,ac.currentTime,0.05);
+  document.body.classList.remove('onReplay');const u=$('#rpUI');if(u)u.classList.add('hidden');
+  deathStop();player=null;shots=[];bullets=[];enemies=[];motes=[];parts=[];masses=[];gwaves=[];boss=null;banner=null;flash=0;
+  resize();close();showTitle();
+}
+/* タイトルの「リプレイ」: 上位3つ → 見たい場面 */
+function rpList(){
+  const m=rpMeta(),d=t=>{const x=new Date(t);return(x.getMonth()+1)+'/'+x.getDate()};
+  const rows=m.map((x,i)=>`<button class="btn rpRow" data-id="${x.id}"><b>${['🥇','🥈','🥉'][i]||''} ${x.score.toLocaleString()}</b><span>深さ ${x.depth}・${d(x.date)}</span></button>`).join('');
+  open(`<div class="chl">REPLAY</div><h2>リプレイ</h2>
+    ${m.length?`<p class="small">点数の高い3回の観測が残ります。止まって考えていた時間は消え、宇宙の時間 ×1 で流れます</p>${rows}`:`<p class="small">まだリプレイがありません。これからの観測のうち、点数の高い3回ぶんが自動で残ります</p>`}
+    <button class="btn" id="rpC">閉じる</button>`);
+  $('#rpC').onclick=close;
+  document.querySelectorAll('.rpRow').forEach(el=>el.onclick=()=>{
+    const id=el.dataset.id;el.disabled=true;el.lastChild.textContent='読み込み中…';
+    RDB.get(id).then(r=>{if(r&&r.n)rpScenes(r,id);else{el.lastChild.textContent='読み込めませんでした'}}).catch(()=>{el.lastChild.textContent='読み込めませんでした'})});
+}
+function rpScenes(r,id){
+  const chips=r.cps.map((c,i)=>({c,i})).filter(o=>o.c.k==='s'||o.c.k==='d'||o.c.k==='b'||(o.c.k==='c'&&o.i===0));
+  const old=r.ver!==VER?`<p class="small" style="color:#ffd9a0">前の版(v${r.ver})の記録です。途中で少しずれることがあります</p>`:'';
+  open(`<div class="chl">REPLAY</div><h2>どこから見る？</h2><p class="small">点数 ${r.score.toLocaleString()} ・ 深さ ${r.depth}</p>${old}
+    <div class="rpChips">${chips.map(o=>`<button data-i="${o.i}" class="${o.c.k==='b'?'b':''}">${o.c.k==='b'?'⚠ '+BOSS_INFO[o.c.boss].name:'深さ '+o.c.depth}</button>`).join('')}</div>
+    <button class="btn" id="rpBk">もどる</button>`);
+  $('#rpBk').onclick=rpList;
+  document.querySelectorAll('.rpChips button').forEach(el=>el.onclick=()=>{initAudio();rpStart(r,+el.dataset.i);RP.id=id});
+}
+/* 再生中の操作: 横にスワイプ=早送り/巻き戻し(大きく動かすほど速い)、タップ=一時停止 */
+addEventListener('pointerdown',e=>{
+  if(!RP||e.target!==cv||RP.end)return;e.stopPropagation();e.preventDefault();
+  RP.sw={id:e.pointerId,x0:e.clientX,t0:performance.now(),moved:false};
+},true);
+addEventListener('pointermove',e=>{
+  if(!RP||!RP.sw||e.pointerId!==RP.sw.id)return;e.stopPropagation();
+  const dx=(e.clientX-RP.sw.x0)*W/Math.max(1,cv.getBoundingClientRect().width),a=Math.abs(dx);
+  if(a<14){if(RP.sw.moved)RP.rate=RP.base;return}
+  RP.sw.moved=true;const v=Math.min(16,1+(a-14)/18);RP.rate=Math.round((dx>0?v:-v)*10)/10;RP.hint=0;
+},true);
+const rpUp=e=>{
+  if(!RP||!RP.sw||e.pointerId!==RP.sw.id)return;e.stopPropagation();
+  const s=RP.sw;RP.sw=null;
+  if(!s.moved&&performance.now()-s.t0<350){RP.base=RP.base===0?1:0;RP.hint=0}
+  RP.rate=RP.base;RP.target=worldT;
+};
+addEventListener('pointerup',rpUp,true);addEventListener('pointercancel',rpUp,true);
+$('#tRep').onclick=()=>{initAudio();rpList()};
+
 /* ---------- ループ・起動 ---------- */
 let last=performance.now();
 function frame(now){
   const dt=Math.min(0.05,Math.max(0,(now-last)/1000));last=now;
-  try{update(dt);render(dt);tipUpdate(dt);if(state==='title')paintTitleLogo()}catch(err){console.error(err)}
+  try{update(dt);render(dt);if(RP)rpDraw(dt);tipUpdate(dt);if(state==='title')paintTitleLogo()}catch(err){console.error(err)}
   requestAnimationFrame(frame);
 }
-setInterval(()=>{if(state==='play'&&!document.hidden)saveSnap()},10000);
+setInterval(()=>{if(state==='play'&&!document.hidden)saveSnap(true)},10000);
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){saveSnap();ptr=null;if(ac)ac.suspend().catch(()=>{})}
   else if(ac&&(SET.bgm||SET.sound))ac.resume().catch(()=>{});

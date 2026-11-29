@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 // PHOTON: オフライン用の保存（tkcy3.github.io の各ゲーム共通の作り）
 // - ネットを先に見に行き、3秒たってもつながらなければ保存してある分ですぐ始める（電波が弱い場所でも待たせない）
 // - 消すのは自分の古い保存（photon-…）だけ。同じサイトのほかのゲームの保存には触らない
@@ -5,6 +6,10 @@
 const P='photon-',C=P+'v35',RT=P+'rt',WAIT=3000,FILES=['./','./index.html','./manifest.json','./icon-192-v3.png','./icon-512-v3.png'];
 const SCOPE=new URL(self.registration.scope).pathname;
 const EXT={fixed:/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//,fresh:null};
+=======
+// PHOTON: offline cache. Network first so updates arrive; cache as fallback.
+const C='photon-v35',FILES=['./','./index.html','./manifest.json','./icon-192-v3.png','./icon-512-v3.png'];
+>>>>>>> Stashed changes
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(P)&&k!==C&&k!==RT).map(k=>caches.delete(k)))));self.clients.claim();});
 function keep(cn,req,r){if(r&&(r.ok||(r.type==='opaque'&&/fonts\.googleapis\.com/.test(req.url)))){const cp=r.clone();caches.open(cn).then(c=>c.put(req,cp)).then(()=>cn===RT&&trim());}return r;}
