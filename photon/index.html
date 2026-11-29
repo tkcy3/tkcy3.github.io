@@ -312,8 +312,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.9.1';
+const VER='0.9.2';
 const CHANGES=[
+  ['0.9.2','2026-11-30',['🎬 リプレイの「そのときの速さ」は、動いていたときの宇宙の時間の流れだけで出すようにしました（どれだけ慎重に進めていたかがわかります）。「止まって考えた」の表示はなくしました']],
   ['0.9.1','2026-11-30',['🎬 リプレイ中は、左下に「そのときの速さ」を出すようにしました。実際に遊んでいたときに宇宙の時間がどのくらいの速さで流れていたかがわかります（止まって考えていたところでは0に近づきます）','🎬 下の数字は「止まって考えた時間」から「再生した位置 / 全体の長さ」に変えました']],
   ['0.9.0','2026-11-30',['🎬 リプレイを追加しました。点数の高い3回の観測が自動で残り、タイトルの「リプレイ」から見られます。止まって考えていた時間は消え、宇宙の時間 ×1 で流れるので、自分の神プレイが見られます','🎬 見たい深さや重力源の登場から選べます。横にスワイプすると早送り・巻き戻し（大きく動かすほど速い）、タップで一時停止です','🎬 リプレイはこの版からの観測で残ります']],
   ['0.8.7','2026-11-30',['📶 電波がなくても遊べるようにしました（つながりにくい場所でもすぐ始まる・オフライン中のプレイ記録はつながったときに送る）']],
@@ -2632,7 +2633,7 @@ function rpSeekCP(ci){
 }
 /* ここまでに流れた宇宙の時間と、遊んでいたときの速さ(直前0.6秒ぶん)を数えなおす */
 function rpPos(){const R=RP.rec;let e=0;for(let i=0;i<RP.fi;i++)e+=R.d[i];RP.el=e;RP.win=[];RP.wd=0;RP.wr=0;RP.spd=1;let i=RP.fi;while(i>0&&RP.wd<0.6){i--;rpWin(i,true)}rpSpd()}
-function rpRd(i){const R=RP.rec;return(R.r?R.r[i]/4000:1/60)+R.s[i]/100}
+function rpRd(i){const R=RP.rec;return R.r?R.r[i]/4000:1/60}   // 止まっていた時間は数えない(動いていたときの慎重さだけ)
 function rpWin(i,front){const o={d:RP.rec.d[i],r:rpRd(i)};if(front)RP.win.unshift(o);else RP.win.push(o);RP.wd+=o.d;RP.wr+=o.r;
   while(RP.win.length>1&&RP.wd-RP.win[0].d>=0.6){const q=RP.win.shift();RP.wd-=q.d;RP.wr-=q.r}}
 function rpSpd(){RP.spd=RP.wr>0?Math.min(3,RP.wd/RP.wr):0}
@@ -2640,8 +2641,6 @@ function rpSpd(){RP.spd=RP.wr>0?Math.min(3,RP.wd/RP.wr):0}
 function rpStep(){
   const R=RP.rec,i=RP.fi;
   while(RP.nc<R.cps.length&&R.cps[RP.nc].fi<=i){const c=R.cps[RP.nc++];if(c.fi===i){const w0=worldT;loadState(c.st);RP.target+=worldT-w0}}   // 中間地点ではその時の宇宙に合わせなおす(ずれをためない)
-  const s=R.s[i]/100;
-  if(s>=0.4&&RP.rate===1)RP.think={t:s,a:1.8};
   RP.el+=R.d[i];rpWin(i,false);rpSpd();
   player.x=R.x[i]/16;player.y=R.y[i]/16;
   buildWells();gravAt(player.x,player.y);LP=GL;
@@ -2703,7 +2702,6 @@ function rpDraw(dt){
   const mm=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
   txt(mm(RP.el)+' / '+mm(RP.tot),x1,y-8,11,'rgba(180,200,240,0.8)','right',500);
   // 止まって考えていたところ
-  if(RP.think&&player){const a=Math.min(1,RP.think.a);txt(RP.think.t.toFixed(1)+'秒 止まって考えた',player.x,player.y-34,12,'rgba(255,236,190,'+a+')','center',800)}
   if(RP.hint>0){const a=Math.min(1,RP.hint);txt('← 巻き戻し　　スワイプ　　早送り →',W/2,H*0.62,13,'rgba(220,232,255,'+(0.9*a)+')','center',800);txt('タップで一時停止',W/2,H*0.62+22,12,'rgba(200,215,250,'+(0.8*a)+')','center',500)}
 }
 function rpUI(){
