@@ -245,8 +245,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.1.1';
+const VER='0.2.0';
 const CHANGES=[
+  ['0.2.0','2026-11-29',['🏆 実績を見直しました。最初のうちに次々と取れてしまっていたので、点数・深さ・倒した数・遊んだ回数の目標を引き上げ、重力源は「1度も当たらずに倒す」ことを目標にしました','🔁 条件が変わった実績は、取り直しになります（ブラックホール・かすり・図鑑などの条件が同じものは、そのまま残ります）']],
   ['0.1.1','2026-11-29',['📝 プレイ記録の送信を始めました（設定でいつでも止められます）']],
   ['0.1.0','2026-11-29',['🌌 PHOTON をはじめて公開しました','⏳ 指を動かしたぶんだけ宇宙の時間が進み、止めれば宇宙も止まります。止まっているあいだは、弾がこれから進む道が見えます','🪐 暗黒物質・パルサー・連星・ブラックホールが、弾も光もあなたも引き寄せます','🔭 図鑑・実績・設定・遊び方をそろえました']]
 ];
@@ -901,7 +902,7 @@ function sim(dt){
 }
 function collectMote(){
   powerXP++;addScore(10+loop*10);S.mote();
-  if(power<STREAMS.length&&powerXP>=LV[power]){power++;S.power();G.maxPow=Math.max(G.maxPow,power);if(power>=4)achGive('l4');if(power>=7)achGive('l7');vib(25);ringFx(player.x,player.y,90,SPEC[Math.min(SPEC.length-1,power-1)],0.7)}
+  if(power<STREAMS.length&&powerXP>=LV[power]){power++;S.power();G.maxPow=Math.max(G.maxPow,power);vib(25);ringFx(player.x,player.y,90,SPEC[Math.min(SPEC.length-1,power-1)],0.7)}
 }
 function collide(){
   // ショット → 敵
@@ -1352,38 +1353,36 @@ document.addEventListener('pointerdown',()=>initAudio(),{capture:true});
 
 /* ---------- 実績(33、うち5はシークレット) ---------- */
 const ACHS=[
-  {id:'d2',ic:'🌀',n:'深みへ',d:'時空の深さ2にたどりつく'},
-  {id:'d3',ic:'🕳️',n:'さらに深く',d:'時空の深さ3にたどりつく'},
-  {id:'d4',ic:'♾️',n:'ひとめぐり',d:'3つの重力源をこえて、深さ4にたどりつく'},
+  {id:'bp2',ic:'💫',n:'灯台を消す',d:'1度も当たらずに、パルサーを倒す'},
+  {id:'bb2',ic:'🌗',n:'重力波をこえて',d:'1度も当たらずに、連星を倒す'},
+  {id:'bh',ic:'⚫',n:'光の届かぬ底',d:'ブラックホールを倒す'},
+  {id:'bhc',ic:'🕳️',n:'事象の地平面の外で',d:'1度も当たらずに、ブラックホールを倒す'},
+  {id:'l7b',ic:'🌈',n:'すべてのスペクトル',d:'励起準位 n=7 のまま、重力源を倒す'},
+  {id:'d4',ic:'♾️',n:'ひとめぐり',d:'3つの重力源をこえて、時空の深さ4にたどりつく'},
+  {id:'clean2',ic:'🛡️',n:'無傷の観測',d:'1度も当たらずに、時空の深さ4にたどりつく'},
   {id:'d7',ic:'🌌',n:'宇宙の深淵',d:'時空の深さ7にたどりつく'},
   {id:'d10',ic:'✴️',n:'特異点のむこう',d:'時空の深さ10にたどりつく'},
-  {id:'bp',ic:'💫',n:'灯台を消す',d:'パルサーを倒す'},
-  {id:'bb',ic:'🌗',n:'重力波をこえて',d:'連星を倒す'},
-  {id:'bh',ic:'⚫',n:'光の届かぬ底',d:'ブラックホールを倒す'},
-  {id:'p10k',ic:'⭐',n:'10,000点',d:'1回の観測で10,000点'},
-  {id:'p50k',ic:'🌟',n:'50,000点',d:'1回の観測で50,000点'},
-  {id:'p100k',ic:'🏅',n:'100,000点',d:'1回の観測で100,000点'},
-  {id:'p300k',ic:'🏆',n:'300,000点',d:'1回の観測で300,000点'},
-  {id:'p1m',ic:'👑',n:'1,000,000点',d:'1回の観測で1,000,000点'},
+  {id:'d16',ic:'⏳',n:'時の果て',d:'時空の深さ16にたどりつく'},
+  {id:'p300k',ic:'⭐',n:'300,000点',d:'1回の観測で300,000点'},
+  {id:'p1m',ic:'🌟',n:'1,000,000点',d:'1回の観測で1,000,000点'},
+  {id:'p3m',ic:'🏅',n:'3,000,000点',d:'1回の観測で3,000,000点'},
+  {id:'p10m',ic:'👑',n:'10,000,000点',d:'1回の観測で10,000,000点'},
   {id:'g50',ic:'🎶',n:'ハミング',d:'1回の観測で50回かすめる'},
   {id:'g200',ic:'🎤',n:'スキャット',d:'1回の観測で200回かすめる'},
   {id:'g500',ic:'🎼',n:'宇宙の合唱',d:'1回の観測で500回かすめる'},
-  {id:'l4',ic:'🔵',n:'青い光',d:'励起準位 n=4 になる'},
-  {id:'l7',ic:'🌈',n:'すべてのスペクトル',d:'励起準位 n=7 になる'},
-  {id:'k100',ic:'✨',n:'百の光',d:'これまでに100体倒す'},
-  {id:'k1000',ic:'🌠',n:'千の光',d:'これまでに1,000体倒す'},
-  {id:'k5000',ic:'💥',n:'光の洪水',d:'これまでに5,000体倒す'},
-  {id:'n1',ic:'🔭',n:'はじめての観測',d:'1回遊ぶ'},
+  {id:'k1000',ic:'✨',n:'千の光',d:'これまでに1,000体倒す'},
+  {id:'k5000',ic:'🌠',n:'光の洪水',d:'これまでに5,000体倒す'},
+  {id:'k20000',ic:'🌊',n:'光の海',d:'これまでに20,000体倒す'},
   {id:'n10',ic:'📡',n:'観測者',d:'10回遊ぶ'},
   {id:'n50',ic:'🛰️',n:'ベテラン観測者',d:'50回遊ぶ'},
+  {id:'n100',ic:'🔭',n:'観測所のぬし',d:'100回遊ぶ'},
   {id:'day3',ic:'📅',n:'3日間の観測',d:'3日間遊ぶ'},
   {id:'day7',ic:'🗓️',n:'1週間の観測',d:'7日間遊ぶ'},
   {id:'gal',ic:'📖',n:'宇宙図鑑',d:'図鑑をすべて埋める'},
-  {id:'clean',ic:'🛡️',n:'無傷の観測',d:'1度も当たらずに重力源を倒す'},
   {id:'still',ic:'🧘',n:'凍った宇宙',d:'観測中に、指を止めたまま1分ながめる',secret:1},
   {id:'hor',ic:'🌀',n:'地平線すれすれ',d:'ブラックホールの地平線のすぐそばを、無事に通りぬける',secret:1},
-  {id:'fast',ic:'⚡',n:'光速撃破',d:'重力源を、あらわれてから世界の時間で20秒以内に倒す',secret:1},
-  {id:'last',ic:'❤️‍🔥',n:'最後の光',d:'残り1機で重力源を倒す',secret:1},
+  {id:'fast2',ic:'⚡',n:'光速撃破',d:'連星を、あらわれてから世界の時間で20秒以内に倒す',secret:1},
+  {id:'last2',ic:'❤️‍🔥',n:'最後の光',d:'残り1機で、ブラックホールを倒す',secret:1},
   {id:'night',ic:'🌙',n:'夜ふけの観測',d:'午前0時から4時のあいだに遊ぶ',secret:1}
 ];
 let ACH=load(LS_ACH,{u:{},st:{}});if(!ACH.u)ACH.u={};if(!ACH.st)ACH.st={};
@@ -1402,19 +1401,20 @@ function achNext(){
   setTimeout(()=>{el.classList.remove('show');setTimeout(()=>{achShowing=false;achNext()},450)},3000);
 }
 function achDay(){const td=new Date().toDateString();if(ACH.st.lastDay!==td){ACH.st.lastDay=td;ACH.st.days=(ACH.st.days||0)+1;achSave()}if(ACH.st.days>=3)achGive('day3');if(ACH.st.days>=7)achGive('day7')}
-function achDepth(){const d=loop+1;[[2,'d2'],[3,'d3'],[4,'d4'],[7,'d7'],[10,'d10']].forEach(([v,id])=>{if(d>=v)achGive(id)})}
-function achScore(){[[10000,'p10k'],[50000,'p50k'],[100000,'p100k'],[300000,'p300k'],[1000000,'p1m']].forEach(([v,id])=>{if(score>=v)achGive(id)})}
+function achDepth(){const d=loop+1;[[4,'d4'],[7,'d7'],[10,'d10'],[16,'d16']].forEach(([v,id])=>{if(d>=v)achGive(id)});if(d>=4&&G&&G.hits===0)achGive('clean2')}
+function achScore(){[[300000,'p300k'],[1000000,'p1m'],[3000000,'p3m'],[10000000,'p10m']].forEach(([v,id])=>{if(score>=v)achGive(id)})}
 function achGraze(){[[50,'g50'],[200,'g200'],[500,'g500']].forEach(([v,id])=>{if(grazeTotal>=v)achGive(id)})}
-function achKills(){const k=(ST.kills||0)+(G?G.kills:0);[[100,'k100'],[1000,'k1000'],[5000,'k5000']].forEach(([v,id])=>{if(k>=v)achGive(id)})}
+function achKills(){const k=(ST.kills||0)+(G?G.kills:0);[[1000,'k1000'],[5000,'k5000'],[20000,'k20000']].forEach(([v,id])=>{if(k>=v)achGive(id)})}
 function achBoss(b){
-  achGive({pulsar:'bp',binary:'bb',hole:'bh'}[b.kind]);
-  if(!G.bossHit)achGive('clean');
-  if(worldT-G.bossT<=20)achGive('fast');
-  if(lives===1)achGive('last');
+  if(b.kind==='hole')achGive('bh');
+  if(!G.bossHit)achGive({pulsar:'bp2',binary:'bb2',hole:'bhc'}[b.kind]);
+  if(power>=7)achGive('l7b');
+  if(b.kind==='binary'&&worldT-G.bossT<=20)achGive('fast2');
+  if(lives===1&&b.kind==='hole')achGive('last2');
 }
 function achAfterGame(){
   achScore();achGraze();achKills();achDepth();
-  if(ST.games>=1)achGive('n1');if(ST.games>=10)achGive('n10');if(ST.games>=50)achGive('n50');
+  if(ST.games>=10)achGive('n10');if(ST.games>=50)achGive('n50');if(ST.games>=100)achGive('n100');
 }
 function showAch(back){
   const got=achGot(),tile=a=>{const u=ACH.u[a.id];return`<button class="at ${u?'':'lock'}" data-a="${a.id}">${!u&&a.secret?'？':a.ic}</button>`};
