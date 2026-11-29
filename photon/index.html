@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#040616">
 <title>PHOTON</title>
-<link rel="manifest" href="manifest.json?v=2">
-<link rel="icon" href="favicon-v2.png">
-<link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
+<link rel="manifest" href="manifest.json?v=3">
+<link rel="icon" href="favicon-v3.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v3.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@300;500;800&display=swap" rel="stylesheet">
@@ -147,7 +147,7 @@ body.onTitle #menuB{display:none}
 </div>
 <div id="instOv" class="hidden">
   <div class="instBox">
-    <img src="icon-192-v2.png" alt="">
+    <img src="icon-192-v3.png" alt="">
     <h1>PHOTON</h1>
     <p class="instLead">ホーム画面にアイコンを追加して<br>アプリとして遊びましょう</p>
     <ul class="instFx"><li><span>📱</span>全画面で遊べます</li><li><span>⚡</span>アイコンをタップするだけで、すぐ起動</li><li><span>📶</span>電波がないところでも遊べます</li></ul>
@@ -245,8 +245,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.6.4';
+const VER='0.6.5';
 const CHANGES=[
+  ['0.6.5','2026-11-29',['🌙 背景の天の川を暗くして、弾を見やすくしました。アイコンの星の帯もうすくしました']],
   ['0.6.4','2026-11-29',['🕳️ アイコンの真ん中を、タイトルの最初の「O」（電子が回る原子）にしました']],
   ['0.6.3','2026-11-29',['🕳️ アイコンの天の川を、星の粒とちりの筋が見える形にしました']],
   ['0.6.2','2026-11-29',['🕳️ アイコンを新しくしました。天の川の前の黒い天体のまわりを、うしろの光が輪になって回り込む「重力レンズ」の絵です（0.6.3 で、天の川の帯を星の粒が見える形にもどしました）']],
@@ -1118,7 +1119,7 @@ function drawNebula(){
     const same=NEB.cur&&NEB.cur.TW===tw;NEB.old=same?NEB.cur:null;NEB.fade=same?0:1;
     NEB.cur=buildNebula(state==='title'?5:loop+1);NEB.key=key}
   if(NEB.fade<1)NEB.fade=Math.min(1,NEB.fade+0.006);
-  const draw=(t,a)=>{if(!t||a<=0)return;ctx.globalAlpha=a;const h=t.TH/t.sc,y0=((nebOff*1.4)%h+h)%h;ctx.drawImage(t.cv,0,y0-h,W,h);ctx.drawImage(t.cv,0,y0,W,h);ctx.drawImage(t.st,0,y0-h,W,h);ctx.drawImage(t.st,0,y0,W,h)};
+  const draw=(t,a)=>{if(!t||a<=0)return;const h=t.TH/t.sc,y0=((nebOff*1.4)%h+h)%h;ctx.globalAlpha=a*0.45;ctx.drawImage(t.cv,0,y0-h,W,h);ctx.drawImage(t.cv,0,y0,W,h);ctx.globalAlpha=a*0.6;ctx.drawImage(t.st,0,y0-h,W,h);ctx.drawImage(t.st,0,y0,W,h)};   // 弾が見やすいよう、帯は控えめに
   draw(NEB.old,1-NEB.fade);draw(NEB.cur,NEB.fade);ctx.globalAlpha=1;
 }
 /* ---------- 進行 ---------- */
