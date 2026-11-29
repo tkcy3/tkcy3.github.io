@@ -245,8 +245,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.7.0';
+const VER='0.7.1';
 const CHANGES=[
+  ['0.7.1','2026-11-29',['🌀 重力源のまわりに弾がたまったまま出てこない場面を直しました（連星・マグネター・ワームホール・ブラックホールなど）。捕まった弾は早めに中心へ吸い込まれ、反対側へ弾き出されます。ブラックホールでは地平線の手前で弾き出されます']],
   ['0.7.0','2026-11-29',['🎻 宇宙ひもの攻撃を増やしました。ひもからちぎれた輪がふるえながら近づいてきてほどけ、折れ目からは扇と細いビームが交互に、ひもの揺れで弾の向きもしなるようになりました','🕳️ ブラックホールのまわりを回る光の輪が、しばらく回ったあと1本ずつほどけて飛び出すようにしました（回り続けて出てこなかったのを直しました）','💚 重力源の中心まで吸い込まれた緑のエネルギーは、ゆるやかに外へ押し出されるようにしました','🔰 深さ1と2を、このゲームに慣れてもらう段階にしました。敵の弾がゆっくり・少なくなり、パワーも上がりやすくなりました（緑のエネルギー1つでいつもの2つ分）','パルサーとマグネターも、体力と弾の数をひかえめにしました。深さ3からはこれまでどおりです']],
   ['0.6.9','2026-11-29',['🌀 重力に捕まった弾は、回りながら中心まで吸い込まれ、そこから反対側へ弾き出されるようにしました']],
   ['0.6.8','2026-11-29',['🫧 自動で進むときの動きを、規則正しいゆらゆらから、ゆっくりふわふわ漂う動きにしました']],
@@ -596,11 +597,13 @@ function ejectCheck(o,dt){
   if(o.ps){o.pt=(o.pt||0)+dt;   // 光子球の光: しばらく回ったら、1本ずつほどけて外へ飛び出す
     if(o.pt>2.2){const sp=Math.min(240,Math.sqrt(2*w.gm/R)*1.15),v=Math.sqrt(v2)+0.001;let ux=o.vx/v+dx/r*0.6,uy=o.vy/v+dy/r*0.6;const u=Math.hypot(ux,uy)+0.001;o.vx=ux/u*sp;o.vy=uy/u*sp;o.ps=0;o.bt=-3;return true}
     return false}
-  if(v2*0.5-w.gm/R<0&&r<240){
-    o.bt=(o.bt||0)+dt;const rin=Math.max(12,Math.sqrt(w.s2)*0.5);
-    if(o.bt>0.6){const k=Math.exp(-0.45*dt);o.vx*=k;o.vy*=k}   // 捕まった弾は回りながら少しずつ勢いを失い、中心へ吸い込まれていく
+  let pot=0,gsum=0;for(let i=0;i<wells.length;i++){const q=wells[i],ex=o.x-q.x,ey=o.y-q.y,RR=Math.sqrt(ex*ex+ey*ey+q.s2);pot-=q.gm/RR;gsum+=q.gm}   // 連星のように重力源が複数でも、全体として捕まっているかを見る
+  if(v2*0.5+pot<0&&r<260){
+    o.bt=(o.bt||0)+dt;const rin=w.absorb>0?w.absorb*1.6:Math.max(12,Math.sqrt(w.s2)*0.5);   // 地平線があるものは、落ちる手前で
+    if(o.bt>0.3){const k=Math.exp(-1.1*dt);o.vx*=k;o.vy*=k}   // 捕まった弾は回りながら勢いを失い、中心へ吸い込まれていく(長くまとわりつかないよう早めに)
     // 中心まで吸い込まれたところで、反対側へ弾き出す(届かなければ時間切れで)
-    if((o.bt>1.2&&r<rin)||o.bt>12){const sp=Math.min(210,Math.sqrt(2*w.gm/R)*1.2),v=Math.sqrt(v2)+0.001;
+    let cen=false;if(wells.length>1&&gsum>w.gm*1.2){let mx=0,my=0;for(const q of wells){mx+=q.x*q.gm;my+=q.y*q.gm}mx/=gsum;my/=gsum;cen=Math.hypot(o.x-mx,o.y-my)<36}   // 連星などは、重心のそばまで来たら
+    if((o.bt>0.8&&(r<rin||cen))||o.bt>5){const sp=Math.min(210,Math.sqrt(2*Math.max(w.gm/R,-pot))*1.2),v=Math.sqrt(v2)+0.001;
       let ux=o.vx/v+dx/r*0.3,uy=o.vy/v+dy/r*0.3;const u=Math.hypot(ux,uy)+0.001;
       o.vx=ux/u*sp;o.vy=uy/u*sp;o.bt=-2;return true}
   }else if(o.bt>0)o.bt=Math.max(0,o.bt-dt);
@@ -763,7 +766,7 @@ function bossStep(b,s){
     if(p2&&s%32===0)b.rotV*=-1;
   }else if(b.kind==='binary'){
     if(s%2===0)for(let k=0;k<2;k++){const st=b.s[k],a=b.orb*1.3+k*Math.PI+(s/2)*0.45*(p2?-1:1);
-      fire(st.x,st.y,a,105*sm(),0);if(p2)fire(st.x,st.y,a+Math.PI,105*sm(),0)}
+      fire(st.x,st.y,a,150*sm(),0);if(p2)fire(st.x,st.y,a+Math.PI,150*sm(),0)}
     if(s%16===0){gwaves.push({x:b.x,y:b.y,r:0,amp:10,rot:b.orb});S.wave()}
     if(s%16===8)fan(b.x,b.y,3+loop,0.2,130*sm(),2);
   }else if(b.kind==='hole'){
@@ -851,7 +854,7 @@ NB_K.magnetar={
     if(type===1&&o.fl){const f=o.fl;f.th+=0.8*ld;const p=this.fpt(b,f.L,f.th,f.sg);
       if(ld>0){o.vx=(p[0]-f.px)/ld;o.vy=(p[1]-f.py)/ld}o.x=p[0];o.y=p[1];f.px=p[0];f.py=p[1];
       if(f.th>Math.PI-0.2)delete o.fl;return false}
-    if(type===1&&o.q){const dx=o.x-b.x,dy=o.y-b.y,r=Math.max(70,Math.hypot(dx,dy)),w=o.q*2.2*(70/r)*(70/r)*ld,c=Math.cos(w),s=Math.sin(w),vx=o.vx*c-o.vy*s;o.vy=o.vx*s+o.vy*c;o.vx=vx}
+    if(type===1&&o.q){o.qt=(o.qt||0)+ld;const dx=o.x-b.x,dy=o.y-b.y,r=Math.max(70,Math.hypot(dx,dy)),w=o.q*Math.max(0,1-o.qt/3)*2.2*(70/r)*(70/r)*ld,c=Math.cos(w),s=Math.sin(w),vx=o.vx*c-o.vy*s;o.vy=o.vx*s+o.vy*c;o.vx=vx}
     return false},
   hit(b,x,y){const dx=x-b.x,dy=y-b.y;return dx*dx+dy*dy<b.r*b.r},
   draw(b,h){
@@ -905,6 +908,7 @@ NB_K.worm={
         if(o.tw)return true;   // 入口に消えた弾は、もう出口から出ていったあと
         const q=b.m[1-i],sp=Math.hypot(o.vx,o.vy)||1;
         o.x=q.x+o.vx/sp*(b.r+3);o.y=q.y+o.vy/sp*(b.r+3);o.wc=0.3;
+        if(type===1&&sp<130*sm()){const k=130*sm()/sp;o.vx*=k;o.vy*=k;o.bt=-3}   // 口のあいだを行き来し続けないよう、もう一方の口から勢いよく出す
         if(type===0){bossDamage(b,1);if(Math.random()<0.3)spark(q.x,q.y,3,[190,220,255],120)}   // 光子が通るたび、のどが不安定になる
         return false}}
     return false},
@@ -1088,7 +1092,7 @@ const NB_SIG={
   },
   binary(b,s,p2){
     // 重力波の四重極: 2つの腕をもつ渦巻きとして広がる
-    if(s%4===2)for(let i=0;i<24;i++){const a=i*TAU/24;if(Math.cos(2*(a-b.orb))>0.62)fire(b.x+Math.cos(a)*58,b.y+Math.sin(a)*58,a,(90+loop*3)*sm(),0)}
+    if(s%4===2)for(let i=0;i<24;i++){const a=i*TAU/24;if(Math.cos(2*(a-b.orb))>0.62)fire(b.x+Math.cos(a)*80,b.y+Math.sin(a)*80,a,(135+loop*3)*sm(),0)}
   },
   hole(b,s,p2){
     // 光子球: 地平線のそばを回る光の輪。しばらく回ってから、ほどけて飛び出す
