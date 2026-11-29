@@ -143,6 +143,7 @@ button:active{transform:scale(.97)}
 <script>
 (function(){
 var CHANGELOG = [
+  {v:'0.7.4', d:'2026-11-30', items:['📶 一覧を開くと、全部のゲームがオフラインで遊べるよう準備するようにしました。電波がないときもゲームのアイコンとバージョンを表示します']},
   {v:'0.7.3', d:'2026-11-30', items:['📝 プレイ記録の送信の同意に「ホーム画面に追加して遊んでいるか」を加え、内容を確かめ直していただくようにしました']},
   {v:'0.7.2', d:'2026-11-29', items:['🌌 PHOTONのアイコンの星の帯をうすくしました']},
   {v:'0.7.1', d:'2026-11-29', items:['🌌 PHOTONのアイコンを新しくしました']},
@@ -190,7 +191,9 @@ function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if
      （「送信しない」と答えた人には聞き直さない）
    - 同意していても、設定でオフ（tkcy3_share='0'）なら送らない
    - 答えたとき・設定を切り替えたとき・ホーム画面に追加して使い始めたときは、ゲームポータルのシートに1行残す
-     （「送信しない」・オフにしたときは、そのことと、どのアプリで選んだかだけ。端末番号などは付けない）     */
+     （「送信しない」・オフにしたときは、そのことと、どのアプリで選んだかだけ。端末番号などは付けない）
+   - 電波がないときの記録はスマホにためておき（tkcy3_q、最大200件）、つながったら送る。
+     遊んだ時刻は qt に入る（フォームの受信時刻は「送れた時刻」になるため）。同意をやめた人の、ためていた記録は捨てる */
 var TKCS = (function(){
   var KEY = 'tkcy3_consent_v1', SHARE = 'tkcy3_share', CS_VER = 4;
   var ITEMS = [
@@ -214,13 +217,37 @@ var TKCS = (function(){
   function viaPortal(){ try { return sessionStorage.getItem('tkcy3_portal') === '1'; } catch(e) { return false; } }
   function inApp(){ try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch(e) { return false; } }
   function devId(){ var v = lsGet('tkcy3_dev'); if (!v) { v = Math.random().toString(36).slice(2, 10); lsSet('tkcy3_dev', v); } return v; }
+  /* ---- sending: right away when online, otherwise kept on the phone until the connection is back ---- */
+  var QK = 'tkcy3_q';
+  function qGet(){ try { return JSON.parse(lsGet(QK) || '[]'); } catch(e) { return []; } }
+  function qSet(a){ lsSet(QK, JSON.stringify(a.slice(-200))); }
+  function rawSend(url, b){
+    var ok = false; try { ok = navigator.sendBeacon && navigator.sendBeacon(url, new URLSearchParams(b)); } catch(e) {}
+    if (!ok) { try { fetch(url, {method:'POST', mode:'no-cors', body:new URLSearchParams(b), keepalive:true}).catch(function(){}); } catch(e) {} }
+  }
+  function stamp(b){   // the time it was played, for records that are sent later
+    var out = new URLSearchParams();
+    new URLSearchParams(b).forEach(function(v, k){ try { var o = JSON.parse(v); if (o && typeof o === 'object' && !o.qt) { o.qt = new Date().toISOString(); v = JSON.stringify(o); } } catch(e) {} out.append(k, v); });
+    return out.toString();
+  }
+  /* post(url, body): a game's play record. always: true for the few lines about the agreement itself */
+  function post(url, body, always){
+    var b = String(body);
+    if (navigator.onLine === false) { var q = qGet(); q.push({u:url, b:stamp(b), a:always ? 1 : 0}); qSet(q); return; }
+    rawSend(url, b);
+  }
+  function flush(){
+    if (navigator.onLine === false) return;
+    var q = qGet(); if (!q.length) return; lsSet(QK, '[]');
+    q.forEach(function(x){ if (x.a || on()) rawSend(x.u, x.b); });   // records of someone who has since said no are dropped
+  }
+  try { addEventListener('online', flush); } catch(e) {}
+  setTimeout(flush, 2500);
   function report(o, anon){   // anon: "送信しない" — only what was chosen and where, nothing that identifies the phone
     try {
       o.cs = CS_VER; o.at = appName();
       if (!anon) { o.id = devId(); o.inst = inApp() ? 1 : 0; o.via = viaPortal() ? 'portal' : 'self'; }
-      var body = new URLSearchParams(); body.append(META_ENTRY, JSON.stringify(o));
-      var ok = false; try { ok = navigator.sendBeacon && navigator.sendBeacon(META_URL, body); } catch(e) {}
-      if (!ok) fetch(META_URL, {method:'POST', mode:'no-cors', body:body, keepalive:true}).catch(function(){});
+      var body = new URLSearchParams(); body.append(META_ENTRY, JSON.stringify(o)); post(META_URL, body, true);
     } catch(e) {}
   }
   /* "installed": the first time this app is used from the home screen (or from the portal app) after agreeing */
@@ -295,7 +322,7 @@ var TKCS = (function(){
     else if (!was && want) { report({ev:'consent', ok:1, how:'on'}); instCheck(); }
     if (cb) cb(want);
   }
-  return {ver:CS_VER, agreed:agreed, needAsk:needAsk, on:on, open:open, setShare:setShare, adopt:adopt};
+  return {ver:CS_VER, agreed:agreed, needAsk:needAsk, on:on, open:open, setShare:setShare, adopt:adopt, post:post};
 })();
 /*TKCS-END*/
 (function adoptOld(){   // answers given inside KROPKI / Dungeon Chain before the shared answer existed
@@ -318,8 +345,7 @@ function log(ev, game){
   if (!shareOn()) return;
   try {
     var body = new URLSearchParams(); body.append(LOG_ENTRY, JSON.stringify({v:VERSION, id:devId(), ev:ev, game:game || '', app:isApp() ? 1 : 0}));
-    var ok = false; try { ok = navigator.sendBeacon && navigator.sendBeacon(LOG_URL, body); } catch(e) {}
-    if (!ok) fetch(LOG_URL, {method:'POST', mode:'no-cors', body:body, keepalive:true}).catch(function(){});
+    TKCS.post(LOG_URL, body);   // offline: kept on the phone and sent when the connection is back
   } catch(e) {}
 }
 
@@ -364,9 +390,11 @@ function verOf(html){
 }
 GAMES.forEach(function(g, i){
   if (!g.url) return;
+  var last = ls('tkcy3_gv_' + g.id);   // last version seen (shown while there is no signal)
+  if (last) { g.ver = last; $('tv_' + g.id).textContent = 'v' + last; if (i === cur) show(cur, 'none'); }
   fetch(g.url, {cache:'no-cache'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(h){
     var v = verOf(h); if (!v) return;
-    g.ver = v; $('tv_' + g.id).textContent = 'v' + v;
+    g.ver = v; $('tv_' + g.id).textContent = 'v' + v; ls('tkcy3_gv_' + g.id, v);
     if (i === cur) show(cur, 'none');
   }).catch(function(){});
 });
@@ -451,7 +479,20 @@ $('instSkip').onclick = function(){ close('inst'); next(); };
 function next(){ if (TKCS.needAsk()) openConsent(); else log('open'); }
 if (location.protocol === 'https:' && !isApp()) open('inst'); else next();
 
-if ('serviceWorker' in navigator) addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+if ('serviceWorker' in navigator) addEventListener('load', function(){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+  /* get every game ready for offline play now, so a game never opened before still starts without signal later */
+  setTimeout(function(){
+    if (navigator.onLine === false) return;
+    GAMES.forEach(function(g){
+      if (!g.url) return;
+      navigator.serviceWorker.getRegistration(g.url).then(function(r){
+        if (r && r.scope && new URL(r.scope).pathname === g.url) { r.update().catch(function(){}); return; }
+        navigator.serviceWorker.register(g.url + 'sw.js', {scope:g.url}).catch(function(){});
+      }).catch(function(){});
+    });
+  }, 2000);
+});
 })();
 </script>
 </body>

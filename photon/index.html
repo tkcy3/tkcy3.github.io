@@ -165,7 +165,9 @@ body.onTitle #menuB{display:none}
      （「送信しない」と答えた人には聞き直さない）
    - 同意していても、設定でオフ（tkcy3_share='0'）なら送らない
    - 答えたとき・設定を切り替えたとき・ホーム画面に追加して使い始めたときは、ゲームポータルのシートに1行残す
-     （「送信しない」・オフにしたときは、そのことと、どのアプリで選んだかだけ。端末番号などは付けない）     */
+     （「送信しない」・オフにしたときは、そのことと、どのアプリで選んだかだけ。端末番号などは付けない）
+   - 電波がないときの記録はスマホにためておき（tkcy3_q、最大200件）、つながったら送る。
+     遊んだ時刻は qt に入る（フォームの受信時刻は「送れた時刻」になるため）。同意をやめた人の、ためていた記録は捨てる */
 var TKCS = (function(){
   var KEY = 'tkcy3_consent_v1', SHARE = 'tkcy3_share', CS_VER = 4;
   var ITEMS = [
@@ -189,13 +191,37 @@ var TKCS = (function(){
   function viaPortal(){ try { return sessionStorage.getItem('tkcy3_portal') === '1'; } catch(e) { return false; } }
   function inApp(){ try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch(e) { return false; } }
   function devId(){ var v = lsGet('tkcy3_dev'); if (!v) { v = Math.random().toString(36).slice(2, 10); lsSet('tkcy3_dev', v); } return v; }
+  /* ---- sending: right away when online, otherwise kept on the phone until the connection is back ---- */
+  var QK = 'tkcy3_q';
+  function qGet(){ try { return JSON.parse(lsGet(QK) || '[]'); } catch(e) { return []; } }
+  function qSet(a){ lsSet(QK, JSON.stringify(a.slice(-200))); }
+  function rawSend(url, b){
+    var ok = false; try { ok = navigator.sendBeacon && navigator.sendBeacon(url, new URLSearchParams(b)); } catch(e) {}
+    if (!ok) { try { fetch(url, {method:'POST', mode:'no-cors', body:new URLSearchParams(b), keepalive:true}).catch(function(){}); } catch(e) {} }
+  }
+  function stamp(b){   // the time it was played, for records that are sent later
+    var out = new URLSearchParams();
+    new URLSearchParams(b).forEach(function(v, k){ try { var o = JSON.parse(v); if (o && typeof o === 'object' && !o.qt) { o.qt = new Date().toISOString(); v = JSON.stringify(o); } } catch(e) {} out.append(k, v); });
+    return out.toString();
+  }
+  /* post(url, body): a game's play record. always: true for the few lines about the agreement itself */
+  function post(url, body, always){
+    var b = String(body);
+    if (navigator.onLine === false) { var q = qGet(); q.push({u:url, b:stamp(b), a:always ? 1 : 0}); qSet(q); return; }
+    rawSend(url, b);
+  }
+  function flush(){
+    if (navigator.onLine === false) return;
+    var q = qGet(); if (!q.length) return; lsSet(QK, '[]');
+    q.forEach(function(x){ if (x.a || on()) rawSend(x.u, x.b); });   // records of someone who has since said no are dropped
+  }
+  try { addEventListener('online', flush); } catch(e) {}
+  setTimeout(flush, 2500);
   function report(o, anon){   // anon: "送信しない" — only what was chosen and where, nothing that identifies the phone
     try {
       o.cs = CS_VER; o.at = appName();
       if (!anon) { o.id = devId(); o.inst = inApp() ? 1 : 0; o.via = viaPortal() ? 'portal' : 'self'; }
-      var body = new URLSearchParams(); body.append(META_ENTRY, JSON.stringify(o));
-      var ok = false; try { ok = navigator.sendBeacon && navigator.sendBeacon(META_URL, body); } catch(e) {}
-      if (!ok) fetch(META_URL, {method:'POST', mode:'no-cors', body:body, keepalive:true}).catch(function(){});
+      var body = new URLSearchParams(); body.append(META_ENTRY, JSON.stringify(o)); post(META_URL, body, true);
     } catch(e) {}
   }
   /* "installed": the first time this app is used from the home screen (or from the portal app) after agreeing */
@@ -270,14 +296,15 @@ var TKCS = (function(){
     else if (!was && want) { report({ev:'consent', ok:1, how:'on'}); instCheck(); }
     if (cb) cb(want);
   }
-  return {ver:CS_VER, agreed:agreed, needAsk:needAsk, on:on, open:open, setShare:setShare, adopt:adopt};
+  return {ver:CS_VER, agreed:agreed, needAsk:needAsk, on:on, open:open, setShare:setShare, adopt:adopt, post:post};
 })();
 /*TKCS-END*/
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.8.6';
+const VER='0.8.7';
 const CHANGES=[
+  ['0.8.7','2026-11-30',['📶 電波がなくても遊べるようにしました（つながりにくい場所でもすぐ始まる・オフライン中のプレイ記録はつながったときに送る）']],
   ['0.8.6','2026-11-30',['⏸ 偽の真空の泡の中でも、止まれば時間が止まるようになりました（泡の中で時間が流れ続けるしくみをなくしました）']],
   ['0.8.5','2026-11-30',['⚡ 超速の一撃の予告（点線と光の輪）をなくしました。よく見て、よけてください']],
   ['0.8.4','2026-11-30',['🔕 重力源の「第n段階」や「繭が晴れた」の文字を出さないようにしました。段階が上がったことは、攻撃の変化と音・光で伝わります。登場時の名前はこれまでどおりです']],
@@ -2359,8 +2386,7 @@ function sendLog(ev){
     const d={v:VER,id:devId(),ev,score,depth:loop+1,kills:G.kills,bosses:G.bosses,graze:grazeTotal,lv:G.maxPow,hits:G.hits,
       sec:Math.round(G.sec),wsec:Math.round(worldT),ach:achGot(),games:ST.games,app:isApp()?1:0};
     const body=new URLSearchParams();body.append(SHARE_ENTRY,JSON.stringify(d));
-    let ok=false;try{ok=navigator.sendBeacon&&navigator.sendBeacon(SHARE_URL,body)}catch(e){}
-    if(!ok)fetch(SHARE_URL,{method:'POST',mode:'no-cors',body,keepalive:true}).catch(()=>{});
+    TKCS.post(SHARE_URL, body);   // offline: kept on the phone and sent when the connection is back
   }catch(e){}
 }
 
