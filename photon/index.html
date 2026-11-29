@@ -245,8 +245,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.3.3';
+const VER='0.3.4';
 const CHANGES=[
+  ['0.3.4','2026-11-29',['🪐 重力に捕まって回り続けていた敵の弾が、しばらくすると重力のスリングショットで外へ弾き出されるようになりました（止まっているときの点線にも出ます）']],
   ['0.3.3','2026-11-29',['🪶 重力の効き目を見直しました。あなた・光子・緑のエネルギーが引き寄せられる強さを、これまでの半分にしました']],
   ['0.3.2','2026-11-29',['💚 緑のエネルギーも、重い天体にほどほどに引き寄せられるようになりました（ブラックホールの地平線に落ちたぶんは戻りません）']],
   ['0.3.1','2026-11-29',['🌠 やられたとき、すぐに結果を出さずに余韻を残すようにしました。宇宙の時間がゆっくり止まり、原子の電子が1段ずつ落ちながら最後の光を放ちます（画面をタップすると結果へ進めます）']],
@@ -562,6 +563,20 @@ function gravAt(x,y){
     if(w.absorb>0&&r2<w.absorb*w.absorb)GABS=true;
   }
   if(GL<0.22)GL=0.22;
+}
+/* 重力に捕まった弾(その天体から逃げられない速さ)は、しばらく回ったあと、重力のスリングショットで外へ弾き出される */
+function ejectCheck(o,dt){
+  if(!wells.length)return false;
+  let w=null,best=0;
+  for(let i=0;i<wells.length;i++){const q=wells[i],dx=o.x-q.x,dy=o.y-q.y,f=q.gm/(dx*dx+dy*dy+q.s2);if(f>best){best=f;w=q}}
+  const dx=o.x-w.x,dy=o.y-w.y,r=Math.sqrt(dx*dx+dy*dy)+0.001,R=Math.sqrt(r*r+w.s2),v2=o.vx*o.vx+o.vy*o.vy;
+  if(v2*0.5-w.gm/R<0&&r<240){
+    o.bt=(o.bt||0)+dt;
+    if(o.bt>2.4){const sp=Math.sqrt(2*w.gm/R)*1.3,v=Math.sqrt(v2)+0.001;
+      let ux=o.vx/v*0.55+dx/r,uy=o.vy/v*0.55+dy/r;const u=Math.hypot(ux,uy)+0.001;
+      o.vx=ux/u*sp;o.vy=uy/u*sp;o.bt=-2;return true}
+  }else if(o.bt>0)o.bt=Math.max(0,o.bt-dt);
+  return false;
 }
 let WX=0,WY=0;
 function warpPt(x,y){
@@ -1143,7 +1158,7 @@ function sim(dt){
     const b=bullets[i];gravAt(b.x,b.y);
     if(GABS){if(parts.length<700)parts.push({k:0,x:b.x,y:b.y,vx:0,vy:0,life:0,max:0.35,c:[255,180,120]});bullets[i]=bullets[bullets.length-1];bullets.pop();continue}
     const ld=dt*GL;b.L=GL;
-    b.vx+=GX*ld;b.vy+=GY*ld;
+    b.vx+=GX*ld;b.vy+=GY*ld;ejectCheck(b,ld);
     for(const g of gwaves){const ex=b.x-g.x,ey=b.y-g.y,r=Math.sqrt(ex*ex+ey*ey)+0.001,d=r-g.r;
       if(d>-40&&d<40){const a=Math.exp(-(d*d)/600)*g.amp*Math.cos(d*0.16)*5*dt;b.vx+=ex/r*a;b.vy+=ey/r*a}}
     const ox=b.x,oy=b.y;b.x+=b.vx*ld;b.y+=b.vy*ld;b.life+=dt;
@@ -1445,13 +1460,13 @@ function drawPredictions(stop){
   const n=Math.min(70,near.length);
   ctx.lineWidth=1;ctx.setLineDash([2,5]);ctx.lineDashOffset=-realT*14;
   for(let i=0;i<n;i++){
-    const b=near[i][1];let x=b.x,y=b.y,vx=b.vx,vy=b.vy;
+    const b=near[i][1];let x=b.x,y=b.y,vx=b.vx,vy=b.vy,bt=b.bt||0;
     const c=tempRGB(-1+2*bulletColorIdx(b)/(NB-1));
     ctx.strokeStyle='rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(0.7*stop*(1-i/n*0.6))+')';
     ctx.beginPath();ctx.moveTo(x,y);
     for(let k=0;k<26;k++){
       gravAt(x,y);if(GABS)break;
-      const ld=0.06*GL;vx+=GX*ld;vy+=GY*ld;x+=vx*ld;y+=vy*ld;ctx.lineTo(x,y);
+      const ld=0.06*GL;vx+=GX*ld;vy+=GY*ld;const q={x,y,vx,vy,bt};if(ejectCheck(q,ld)){vx=q.vx;vy=q.vy}bt=q.bt;x+=vx*ld;y+=vy*ld;ctx.lineTo(x,y);
       if(x<-20||x>W+20||y<-20||y>H+20)break;
     }
     ctx.stroke();
