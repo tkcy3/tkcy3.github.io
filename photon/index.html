@@ -245,8 +245,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.6.0';
+const VER='0.6.1';
 const CHANGES=[
+  ['0.6.1','2026-11-29',['☁️ 背景の天の川を、ふわっとやわらかい帯にしました']],
   ['0.6.0','2026-11-29',['🌌 背景に天の川のような星の帯を加えました。時空の深さが変わるたびに、色もうねり方も違う帯にゆっくり移り変わります。宇宙の時間が進むぶんだけ流れ、止まれば止まります']],
   ['0.5.1','2026-11-29',['🌊 自動で進むときの動きを変えました。スタートは画面の真ん中から、ゆらゆらしながら下へ降りてきます。重力源を倒したあとは、いちど真ん中へ向かってから、また下へ戻ってきます']],
   ['0.5.0','2026-11-29',['♾️ スタートのときと、重力源を倒したあとの静かなあいだは、指を離していても原子が8の字を描いて進むようになりました（8の字は、三体問題で見つかった星の軌道の形です）','🛑 敵があらわれると、ブレーキがかかるように減速して静止します。指を動かすと、いつでも自分の操作にもどります']],
@@ -1090,27 +1091,31 @@ const NEB_PAL=[
   ['110,200,255','140,110,255'],['255,225,170','170,200,255'],['255,90,80','200,60,120'],['255,200,110','140,230,170']];
 const NEB={cur:null,old:null,fade:1,key:''};
 function buildNebula(k){
-  const sc=0.5,TW=Math.ceil(W*sc),TH=Math.ceil(H*1.5*sc),cv2=document.createElement('canvas');cv2.width=TW;cv2.height=TH;const c=cv2.getContext('2d');
+  // ふわっとした帯: 小さく描いて引きのばし、さらにぼかす。星のつぶは別の層に少しだけ
+  const sc=0.25,TW=Math.ceil(W*sc),TH=Math.ceil(H*1.5*sc),cv2=document.createElement('canvas');cv2.width=TW;cv2.height=TH;const c=cv2.getContext('2d');
   let sd=(k*7919+13)%2147483647||7;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
-  const pal=NEB_PAL[((k-1)%NEB_PAL.length+NEB_PAL.length)%NEB_PAL.length],ph=r()*TAU,amp=TW*(0.16+r()*0.2),cx0=TW*(0.3+r()*0.4),wid=TW*(0.15+r()*0.1),ph2=r()*TAU;
+  const pal=NEB_PAL[((k-1)%NEB_PAL.length+NEB_PAL.length)%NEB_PAL.length],ph=r()*TAU,amp=TW*(0.16+r()*0.2),cx0=TW*(0.3+r()*0.4),wid=TW*(0.2+r()*0.1),ph2=r()*TAU;
   const bandX=y=>cx0+amp*Math.sin(TAU*y/TH+ph)+TW*0.06*Math.sin(TAU*2*y/TH+ph2);   // 縦につながる、うねる帯
-  const blob=(x,y,rad,col,a)=>{for(const dy of[-TH,0,TH]){const yy=y+dy;if(yy+rad<0||yy-rad>TH)continue;const g=c.createRadialGradient(x,yy,0,x,yy,rad);g.addColorStop(0,'rgba('+col+','+a+')');g.addColorStop(1,'rgba('+col+',0)');c.fillStyle=g;c.fillRect(x-rad,yy-rad,rad*2,rad*2)}};
+  const blob=(cc,x,y,rad,col,a,h)=>{for(const dy of[-h,0,h]){const yy=y+dy;if(yy+rad<0||yy-rad>h)continue;const g=cc.createRadialGradient(x,yy,0,x,yy,rad);g.addColorStop(0,'rgba('+col+','+a+')');g.addColorStop(0.5,'rgba('+col+','+(a*0.45)+')');g.addColorStop(1,'rgba('+col+',0)');cc.fillStyle=g;cc.fillRect(x-rad,yy-rad,rad*2,rad*2)}};
+  try{c.filter='blur('+Math.max(2,TW*0.02)+'px)'}catch(e){}
   c.globalCompositeOperation='lighter';
-  for(let i=0;i<150;i++){const y=r()*TH,x=bandX(y)+(r()+r()-1)*wid,rad=wid*(0.4+r()*0.9);blob(x,y,rad,r()<0.65?pal[0]:pal[1],0.035+r()*0.045)}
-  for(let i=0;i<4;i++){const y=r()*TH,x=bandX(y)+(r()-0.5)*wid;blob(x,y,wid*0.55,pal[1],0.1);blob(x,y,wid*0.14,'255,255,255',0.14)}   // 明るい星雲のかたまり
-  c.globalCompositeOperation='destination-out';   // ちりの暗い筋
-  for(let i=0;i<60;i++){const y=r()*TH,x=bandX(y)+wid*0.18+(r()-0.5)*wid*0.4,rad=wid*(0.12+r()*0.25);blob(x,y,rad,'0,0,0',0.25+r()*0.3)}
-  c.globalCompositeOperation='lighter';
-  for(let i=0;i<1100;i++){const y=r()*TH,x=bandX(y)+(r()+r()+r()-1.5)*wid*1.3,s=r()<0.08?1.6:0.9;c.fillStyle='rgba(235,240,255,'+(0.1+r()*0.4)+')';c.fillRect(x,y,s,s)}   // 帯にそって細かい星
-  return{cv:cv2,TW,TH,sc};
+  for(let i=0;i<110;i++){const y=r()*TH,x=bandX(y)+(r()+r()-1)*wid*0.8,rad=wid*(0.7+r()*1.1);blob(c,x,y,rad,r()<0.65?pal[0]:pal[1],0.03+r()*0.035,TH)}
+  for(let i=0;i<3;i++){const y=r()*TH,x=bandX(y)+(r()-0.5)*wid;blob(c,x,y,wid*0.8,pal[1],0.07,TH);blob(c,x,y,wid*0.25,'255,255,255',0.07,TH)}
+  c.globalCompositeOperation='destination-out';   // ちりの筋は、うすく大きく
+  for(let i=0;i<18;i++){const y=r()*TH,x=bandX(y)+wid*0.2+(r()-0.5)*wid*0.3,rad=wid*(0.35+r()*0.4);blob(c,x,y,rad,'0,0,0',0.12+r()*0.12,TH)}
+  try{c.filter='none'}catch(e){}
+  // 星のつぶ(別の層・帯にそって少し)
+  const s2=0.5,SW=Math.ceil(W*s2),SH=Math.ceil(H*1.5*s2),cv3=document.createElement('canvas');cv3.width=SW;cv3.height=SH;const d=cv3.getContext('2d');
+  for(let i=0;i<420;i++){const y=r()*SH,x=bandX(y*TH/SH)*SW/TW+(r()+r()+r()-1.5)*wid*SW/TW*1.2,sz=r()<0.08?1.4:0.8;d.fillStyle='rgba(235,240,255,'+(0.08+r()*0.28)+')';d.fillRect(x,y,sz,sz)}
+  return{cv:cv2,st:cv3,TW,TH,sc};
 }
 function drawNebula(){
-  const key=state==='title'?'t':'d'+loop,tw=Math.ceil(W*0.5);
+  const key=state==='title'?'t':'d'+loop,tw=Math.ceil(W*0.25);
   if(key!==NEB.key||!NEB.cur||NEB.cur.TW!==tw){
     const same=NEB.cur&&NEB.cur.TW===tw;NEB.old=same?NEB.cur:null;NEB.fade=same?0:1;
     NEB.cur=buildNebula(state==='title'?5:loop+1);NEB.key=key}
   if(NEB.fade<1)NEB.fade=Math.min(1,NEB.fade+0.006);
-  const draw=(t,a)=>{if(!t||a<=0)return;ctx.globalAlpha=a;const h=t.TH/t.sc,y0=((nebOff*1.4)%h+h)%h;ctx.drawImage(t.cv,0,y0-h,W,h);ctx.drawImage(t.cv,0,y0,W,h)};
+  const draw=(t,a)=>{if(!t||a<=0)return;ctx.globalAlpha=a;const h=t.TH/t.sc,y0=((nebOff*1.4)%h+h)%h;ctx.drawImage(t.cv,0,y0-h,W,h);ctx.drawImage(t.cv,0,y0,W,h);ctx.drawImage(t.st,0,y0-h,W,h);ctx.drawImage(t.st,0,y0,W,h)};
   draw(NEB.old,1-NEB.fade);draw(NEB.cur,NEB.fade);ctx.globalAlpha=1;
 }
 /* ---------- 進行 ---------- */
