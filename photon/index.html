@@ -276,8 +276,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.8.1';
+const VER='0.8.2';
 const CHANGES=[
+  ['0.8.2','2026-11-30',['🌀 2周目（深さ9）に入ると、すべての弾が一段速くなります。3周目、4周目…と周回するたびに、さらに一段ずつ速くなります','🔢 弾の数の上限も、1周ごとに少しずつ増えます']],
   ['0.8.1','2026-11-30',['🎻 宇宙ひもの輪の弾が、ほどけるときに見えないほどの速さで飛んでいたのを直しました。1周目はゆるやかに広がってほどけます。2周目（深さ9）からは、輪が一気にはじけます']],
   ['0.8.0','2026-11-30',['⚡ 重力源が、体力が減るにつれて段階的に育つようになりました。深さ3〜4は3段階、深さ5からは4段階。段階が上がるたびに姿が変わり、それぞれらしい攻撃が加わります',
     'パルサーは逆回りの光の筋、マグネターは磁力線のつなぎかわり、連星は近づきながら重力波が高鳴り、ブラックホールは両極のジェット、ワームホールは時間のずれた弾が増え、宇宙ひもは波と輪が増え、赤い点は強い風、偽の真空は泡が加速して壁が内側へもくずれます',
@@ -669,7 +670,7 @@ function warpPt(x,y){
 }
 
 /* ---------- 弾 ---------- */
-const sm=()=>(loop===0?0.82:loop===1?0.92:1)+loop*0.07, hm=()=>1+loop*0.28;
+const sm=()=>(loop===0?0.82:loop===1?0.92:1)+loop*0.07+Math.floor(loop/8)*0.15, hm=()=>1+loop*0.28;
 function fire(x,y,ang,spd,size){
   if(bullets.length>=MAXB)return;
   bullets.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,s:size,g:false,life:0,L:1});
@@ -843,6 +844,9 @@ function bossDie(b){
 /* ---------- 宇宙の謎の重力源(パルサー・連星・ブラックホールに加えて5つ) ----------
    1周 = パルサー → マグネター → 連星 → ブラックホール → ワームホール → 宇宙ひも → 赤い点 → 偽の真空
    どれも実際の物理を、そのまま遊びのしくみにしている */
+// 周回ボーナス: 1周(8深さ)ごとに弾数の上限が+2
+const LAPN=()=>2*Math.floor(loop/8);
+
 const SHOT_V=640,SHOT_G=3.5;   // 光子の速さと、重力での曲がり方(目で見てわかるように強めてある)
 const BOSS_ORDER=['pulsar','magnetar','binary','hole','worm','string','lrd','vacuum'];
 Object.assign(BOSS_INFO,{
@@ -885,12 +889,12 @@ NB_K.magnetar={
     if(s%(loop<2?4:2)===0){const n=p2?3:2;for(let k=0;k<n;k++){const a=b.fr*2+k*TAU/n+(s/2)*0.21;
       fireP(b.x+Math.cos(a)*20,b.y+Math.sin(a)*20,a,(100+loop*4)*sm(),0,{q:(k%2?1:-1)*(p2?1.25:1)})}}
     // 高速電波バースト: 一度に放たれても、高い周波数(青)ほど先に、低い周波数(赤)ほど遅れて届く
-    if(s%32===16){const fcs=[NB-1,17,9,0],sp=[150,129,110,93],n=loop<2?11:18+Math.min(8,loop),off=rnd(0,TAU);
+    if(s%32===16){const fcs=[NB-1,17,9,0],sp=[150,129,110,93],n=loop<2?11:18+Math.min(8+LAPN(),loop),off=rnd(0,TAU);
       for(let j=0;j<4;j++)for(let i=0;i<n;i++){const a=off+i*TAU/n;fireP(b.x+Math.cos(a)*22,b.y+Math.sin(a)*22,a,sp[j]*sm(),0,{fc:fcs[j]})}
       b.pulse=1;S2.chirp()}
     if(s%16===4){const sg=(s>>4)%2?1:-1,L=95+Math.min(30,loop*3);   // 磁力線をすべる粒の列: 片方の極から出て、もう片方の極で放たれる
       for(let i=0;i<(loop<2?4:6);i++){const th=0.2+i*0.13,p=this.fpt(b,L,th,sg);fireP(p[0],p[1],0,0,0,{fl:{L,th,sg,px:p[0],py:p[1]}})}}
-    if(p2&&s%16===8){fan(b.x,b.y,loop<2?3:4+Math.min(4,loop),0.18,125*sm(),2);b.quake=1}   // 星震
+    if(p2&&s%16===8){fan(b.x,b.y,loop<2?3:4+Math.min(4+LAPN(),loop),0.18,125*sm(),2);b.quake=1}   // 星震
     if(p2&&s%64===0)b.fdir*=-1;
   },
   fpt(b,L,th,sg){const c=Math.cos(b.fr),s=Math.sin(b.fr),st=Math.sin(th),r=L*st*st,lx=r*st*sg,ly=-r*Math.cos(th);return[b.x+lx*c-ly*s,b.y+lx*s+ly*c]},
@@ -943,7 +947,7 @@ NB_K.worm={
       for(let i=0;i<n;i++){const a=base+(i-(n-1)/2)*0.16;fireP(out.x+Math.cos(a)*(b.r+2),out.y+Math.sin(a)*(b.r+2),a,v,1,{wc:0.4,hl:1});b.tw.push({at:s+6,mi:ii,a,v})}
       S2.canon()}
     if(s%4===2){const m=b.m[(s>>2)%2],a=rnd(0,TAU);fireP(m.x+Math.cos(a)*(b.r+2),m.y+Math.sin(a)*(b.r+2),a,70*sm(),0,{wc:0.4})}
-    if(p2&&s%16===8)for(const m of b.m)ring(m.x,m.y,10+Math.min(8,loop),85*sm(),0,s*0.1,b.r+3);
+    if(p2&&s%16===8)for(const m of b.m)ring(m.x,m.y,10+Math.min(8+LAPN(),loop),85*sm(),0,s*0.1,b.r+3);
   },
   proj(b,o,type,ox,oy,ld){
     if(o.wc>0){o.wc-=ld;return false}
@@ -1003,7 +1007,7 @@ NB_K.string={
     if(s%4===2){const md=3+((s>>6)%3),j=(s>>2)%md,u=(j-(md-1)/2)*W*0.84/(md-1),x=b.x+tx*u,y=b.y+ty*u,v=(62+loop*3)*sm(),sw=0.55*Math.sin(worldT*2.2+j*1.7);   // 振動の形(腹の数)が移り変わり、ひもの揺れで弾の向きもしなる
       fire(x,y,Math.atan2(ny,nx)+sw,v,0);if(p2)fire(x,y,Math.atan2(-ny,-nx)-sw,v,0);
       S2.pluck(mtof(curChord.b+12)*(j+2),0.45)}   // ひもの倍音(2〜6倍)
-    if(p2&&s%16===8)for(const q of b.kk)ring(b.x+tx*q.u,b.y+ty*q.u,8+Math.min(8,loop),80*sm(),0,s*0.2,6);
+    if(p2&&s%16===8)for(const q of b.kk)ring(b.x+tx*q.u,b.y+ty*q.u,8+Math.min(8+LAPN(),loop),80*sm(),0,s*0.2,6);
     if((s%32===0||((b.st||1)>=4&&s%16===0))&&s>0){const u=rnd(-W*0.3,W*0.3),L={x:b.x+tx*u,y:b.y+ty*u+20,vy:42*sm(),t:0,id:++b.lid};b.lps.push(L);   // ひもから輪がちぎれて、ふるえながら近づく
       for(let i=0;i<10;i++)fireP(L.x,L.y,0,0,1,{lp:L.id,k:i,hl:1});S2.pluck(mtof(curChord.b+19),0.8)}
     if((s%32===16||((b.st||1)>=3&&s%32===0))&&!b.wp){const d=Math.random()<0.5?1:-1,lim=W*0.5/Math.cos(b.ang);b.wp={u:-d*lim,d,last:-d*lim};S2.pluck(mtof(curChord.b+12),1.2)}
@@ -1055,13 +1059,13 @@ NB_K.lrd={
   },
   step(b,s,p2){
     if(b.ph===1){   // 重いガスの殻が、ゆっくり広がる
-      if(s%16===0){const n=10+Math.min(6,loop),off=s*0.07;for(let i=0;i<n;i++){const a=off+i*TAU/n;fireP(b.x+Math.cos(a)*48,b.y+Math.sin(a)*48,a,40*sm(),2,{fc:0,gas:1})}}   // 赤く暗いガスのかたまり
+      if(s%16===0){const n=10+Math.min(6+LAPN(),loop),off=s*0.07;for(let i=0;i<n;i++){const a=off+i*TAU/n;fireP(b.x+Math.cos(a)*48,b.y+Math.sin(a)*48,a,40*sm(),2,{fc:0,gas:1})}}   // 赤く暗いガスのかたまり
       if(s%8===4)fan(b.x,b.y,2,0.3,72*sm(),1);
       if(s%4===2){const a=rnd(0,TAU);fire(b.x+Math.cos(a)*46,b.y+Math.sin(a)*46,a,42*sm(),0)}
     }else{   // クエーサー: 両側に噴き出すジェットと、渦を巻く降着円盤
       if(s%2===0)for(const sg of[0,Math.PI]){const a=b.ja+sg;fireP(b.x+Math.cos(a)*30,b.y+Math.sin(a)*30,a+rnd(-0.03,0.03),(190+loop*6)*sm(),1,{ln:1})}
       if(s%4===0)for(let k=0;k<2;k++){const a=rnd(0,TAU),R=66,vc=84;if(bullets.length<MAXB)bullets.push({x:b.x+Math.cos(a)*R,y:b.y+Math.sin(a)*R,vx:-Math.sin(a)*vc+Math.cos(a)*44,vy:Math.cos(a)*vc+Math.sin(a)*44,s:0,g:false,life:0,L:1})}
-      if(s%16===8){const a0=angTo(b.x,b.y);fan(b.x+Math.cos(a0)*36,b.y+Math.sin(a0)*36,5+Math.min(5,loop),0.15,140*sm(),2)}   // 中心は地平線なので、ふちから撃つ
+      if(s%16===8){const a0=angTo(b.x,b.y);fan(b.x+Math.cos(a0)*36,b.y+Math.sin(a0)*36,5+Math.min(5+LAPN(),loop),0.15,140*sm(),2)}   // 中心は地平線なので、ふちから撃つ
     }
   },
   proj(b,o,type,ox,oy,ld){
@@ -1135,7 +1139,7 @@ NB_K.vacuum={
 const NB_SIG={
   pulsar(b,s,p2){
     // グリッチ: 自転が突然速まる(実際のパルサーで観測される現象)
-    if(p2&&s%48===24){b.rotV*=2.4;b.pulse=1;flash=Math.max(flash,0.25);S.wave();ring(b.x,b.y,loop===0?14:24+Math.min(12,loop),110*sm(),0,b.rot,26)}
+    if(p2&&s%48===24){b.rotV*=2.4;b.pulse=1;flash=Math.max(flash,0.25);S.wave();ring(b.x,b.y,loop===0?14:24+Math.min(12+LAPN(),loop),110*sm(),0,b.rot,26)}
   },
   binary(b,s,p2){
     // 重力波の四重極: 2つの腕をもつ渦巻きとして広がる
@@ -1143,7 +1147,7 @@ const NB_SIG={
   },
   hole(b,s,p2){
     // 光子球: 地平線のそばを回る光の輪。しばらく回ってから、ほどけて飛び出す
-    if(s%32===16){const R=52;gravAt(b.x+R,b.y);const v=Math.sqrt(Math.hypot(GX,GY)*R),n=14+Math.min(8,loop);
+    if(s%32===16){const R=52;gravAt(b.x+R,b.y);const v=Math.sqrt(Math.hypot(GX,GY)*R),n=14+Math.min(8+LAPN(),loop);
       for(let i=0;i<n;i++){const a=i*TAU/n+b.t;fireP(b.x+Math.cos(a)*R,b.y+Math.sin(a)*R,a+Math.PI/2,v,0,{ln:1,ps:1,pt:-Math.random()*1.6})}}
   }
 };
@@ -1219,7 +1223,7 @@ const NB_AWAKE={
     if(st>=4&&s%32===0){const n=14,off=rnd(0,TAU),fcs=[NB-1,9],sp=[150,105];for(let j=0;j<2;j++)for(let i=0;i<n;i++){const a=off+i*TAU/n;fireP(b.x+Math.cos(a)*22,b.y+Math.sin(a)*22,a,sp[j]*sm(),0,{fc:fcs[j]})}b.pulse=1;S2.chirp()}},
   binary(b,s,st){
     b.sepT=st>=4?26:34;
-    if(s%8===4){gwaves.push({x:b.x,y:b.y,r:0,amp:9,rot:b.orb});ring(b.x,b.y,10+Math.min(6,loop),120*sm(),0,b.orb,20)}
+    if(s%8===4){gwaves.push({x:b.x,y:b.y,r:0,amp:9,rot:b.orb});ring(b.x,b.y,10+Math.min(6+LAPN(),loop),120*sm(),0,b.orb,20)}
     if(st>=4&&s%4===0)ring(b.x,b.y,6,140*sm(),0,b.orb*2+s*0.3,20)},   // 合体直前のチャープ
   hole(b,s,st){
     b.ja=(b.ja||Math.PI/2)+0.035;if(s%2===0)for(const sg of[0,Math.PI]){const a=b.ja+sg;fireP(b.x+Math.cos(a)*42,b.y+Math.sin(a)*42,a+rnd(-0.03,0.03),(210+loop*5)*sm(),1,{ln:1})}   // 両極のジェット
@@ -1231,7 +1235,7 @@ const NB_AWAKE={
   string(b,s,st){},
   lrd(b,s,st){
     if(b.ph!==2)return;
-    if(s%16===0){const n=16+Math.min(6,loop);for(let i=0;i<n;i++){const a=i*TAU/n+s*0.05;fireP(b.x+Math.cos(a)*38,b.y+Math.sin(a)*38,a,150*sm(),0,{ln:1})}}   // 強い風
+    if(s%16===0){const n=16+Math.min(6+LAPN(),loop);for(let i=0;i<n;i++){const a=i*TAU/n+s*0.05;fireP(b.x+Math.cos(a)*38,b.y+Math.sin(a)*38,a,150*sm(),0,{ln:1})}}   // 強い風
     if(st>=4&&s%8===4){const n=10;for(let i=0;i<n;i++){const a=i*TAU/n-s*0.07;fire(b.x+Math.cos(a)*38,b.y+Math.sin(a)*38,a,110*sm(),1)}}},
   vacuum(b,s,st){
     if(st>=4&&s%16===8&&b.R>40){const n=Math.min(40,Math.round(b.R/10));for(let i=0;i<n;i++){const a=i*TAU/n,x=b.x+Math.cos(a)*b.R,y=b.y+Math.sin(a)*b.R;if(x>-10&&x<W+10&&y>-10&&y<H+10)fire(x,y,a+Math.PI,40*sm(),1)}}}   // 壁が内側へもくずれる
@@ -1256,7 +1260,7 @@ function onBar(){
     if(phaseBars>=2){boss=makeBoss(nextBoss);dirPhase='boss';phaseBars=0;S.boss();markFound(nextBoss);G.bossT=worldT;G.bossHit=0;tip('boss')}
   }else if(dirPhase==='clear'){
     if(phaseBars>=3){boss=null;loop++;achDepth();dirPhase='waves';phaseBars=-1;
-      if(loop%BOSS_ORDER.length===0){setBanner('ビッグバン','新しい宇宙で、時空の深さ '+(loop+1));flash=1.2;if(ac)gong(S.now())}
+      if(loop%BOSS_ORDER.length===0){setBanner('ビッグバン',(loop/BOSS_ORDER.length+1)+'周目の宇宙は、弾がいっそう速い');flash=1.2;if(ac)gong(S.now())}
       else setBanner('時空の深さ '+(loop+1),'宇宙はさらに速く、濃くなっていく')}
   }
 }
