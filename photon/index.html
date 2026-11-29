@@ -245,8 +245,17 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.3.4';
+const VER='0.4.0';
 const CHANGES=[
+  ['0.4.0','2026-11-29',['🎯 8つの重力源に、それぞれらしい攻撃を加えました',
+    'パルサー: 光の筋のビーム。後半は自転が急に速まる「グリッチ」',
+    'マグネター: 磁力線にそってすべる粒の列',
+    '連星: 重力波の形そのままの、2本の腕の渦巻き',
+    'ブラックホール: 地平線のそばを回る光の輪（光子球）が、ほどけて飛び出す',
+    'ワームホール: 時間のずれた弾は、輪の形で見分けられます',
+    '宇宙ひも: ひもを走る波が、通ったところから弾をはじき出す',
+    '赤い点: 暗く赤いガスのかたまり。繭が晴れると吹き飛ばされ、ジェットは光の筋に',
+    '偽の真空: 帽子のつばを転がる弾。泡の壁を抜けた弾は2つに分かれる']],
   ['0.3.4','2026-11-29',['🪐 重力に捕まって回り続けていた敵の弾が、しばらくすると重力のスリングショットで外へ弾き出されるようになりました（止まっているときの点線にも出ます）']],
   ['0.3.3','2026-11-29',['🪶 重力の効き目を見直しました。あなた・光子・緑のエネルギーが引き寄せられる強さを、これまでの半分にしました']],
   ['0.3.2','2026-11-29',['💚 緑のエネルギーも、重い天体にほどほどに引き寄せられるようになりました（ブラックホールの地平線に落ちたぶんは戻りません）']],
@@ -721,13 +730,15 @@ function bossUpd(b,dt){
   if(b.kind==='binary'){b.orb+=1.7*dt;for(let k=0;k<2;k++){const a=b.orb+k*Math.PI;b.s[k].x=b.x+Math.cos(a)*48;b.s[k].y=b.y+Math.sin(a)*48}}
   if(b.kind==='hole')for(const d of b.disk)d.a+=dt*(2.6*Math.pow(30/d.r,1.5));
   if(NB_K[b.kind])NB_K[b.kind].upd(b,dt);
+  if(NB_SIGU[b.kind])NB_SIGU[b.kind](b,dt);
 }
 function bossStep(b,s){
   if(b.enter||b.dead)return;
   const p2=b.hp<b.max*0.5;
   if(NB_K[b.kind]){NB_K[b.kind].step(b,s,p2);return}
+  if(NB_SIG[b.kind])NB_SIG[b.kind](b,s,p2);
   if(b.kind==='pulsar'){
-    if(s%2===0){const nb=p2?4:2;for(let k=0;k<nb;k++){const a=b.rot+k*TAU/nb;fire(b.x+Math.cos(a)*26,b.y+Math.sin(a)*26,a,140*sm(),1)}b.pulse=1}
+    if(s%2===0){const nb=p2?4:2;for(let k=0;k<nb;k++){const a=b.rot+k*TAU/nb;fireP(b.x+Math.cos(a)*26,b.y+Math.sin(a)*26,a,140*sm(),1,{ln:1})}b.pulse=1}
     if(s%16===4)fan(b.x,b.y,5+loop,0.16,120*sm(),2);
     if(p2&&s%16===12)ring(b.x,b.y,16,70*sm(),0,b.rot,26);
     if(p2&&s%32===0)b.rotV*=-1;
@@ -811,10 +822,16 @@ NB_K.magnetar={
     if(s%32===16){const fcs=[NB-1,17,9,0],sp=[150,129,110,93],n=18+Math.min(8,loop),off=rnd(0,TAU);
       for(let j=0;j<4;j++)for(let i=0;i<n;i++){const a=off+i*TAU/n;fireP(b.x+Math.cos(a)*22,b.y+Math.sin(a)*22,a,sp[j]*sm(),0,{fc:fcs[j]})}
       b.pulse=1;S2.chirp()}
+    if(s%16===4){const sg=(s>>4)%2?1:-1,L=95+Math.min(30,loop*3);   // 磁力線をすべる粒の列: 片方の極から出て、もう片方の極で放たれる
+      for(let i=0;i<6;i++){const th=0.2+i*0.13,p=this.fpt(b,L,th,sg);fireP(p[0],p[1],0,0,0,{fl:{L,th,sg,px:p[0],py:p[1]}})}}
     if(p2&&s%16===8){fan(b.x,b.y,4+Math.min(4,loop),0.18,125*sm(),2);b.quake=1}   // 星震
     if(p2&&s%64===0)b.fdir*=-1;
   },
+  fpt(b,L,th,sg){const c=Math.cos(b.fr),s=Math.sin(b.fr),st=Math.sin(th),r=L*st*st,lx=r*st*sg,ly=-r*Math.cos(th);return[b.x+lx*c-ly*s,b.y+lx*s+ly*c]},
   proj(b,o,type,ox,oy,ld){
+    if(type===1&&o.fl){const f=o.fl;f.th+=0.8*ld;const p=this.fpt(b,f.L,f.th,f.sg);
+      if(ld>0){o.vx=(p[0]-f.px)/ld;o.vy=(p[1]-f.py)/ld}o.x=p[0];o.y=p[1];f.px=p[0];f.py=p[1];
+      if(f.th>Math.PI-0.2)delete o.fl;return false}
     if(type===1&&o.q){const dx=o.x-b.x,dy=o.y-b.y,r=Math.max(70,Math.hypot(dx,dy)),w=o.q*2.2*(70/r)*(70/r)*ld,c=Math.cos(w),s=Math.sin(w),vx=o.vx*c-o.vy*s;o.vy=o.vx*s+o.vy*c;o.vx=vx}
     return false},
   hit(b,x,y){const dx=x-b.x,dy=y-b.y;return dx*dx+dy*dy<b.r*b.r},
@@ -853,11 +870,11 @@ NB_K.worm={
   step(b,s,p2){
     for(let i=b.tw.length-1;i>=0;i--){const q=b.tw[i];if(s>=q.at){   // 先に出ていった弾が、あとから入口へ吸い込まれにくる
       const m=b.m[q.mi],sx=m.x-Math.cos(q.a)*170,sy=m.y-Math.sin(q.a)*170;
-      if(bullets.length<MAXB)bullets.push({x:sx,y:sy,vx:Math.cos(q.a)*q.v,vy:Math.sin(q.a)*q.v,s:1,g:false,life:0,L:1,tw:1});
+      if(bullets.length<MAXB)bullets.push({x:sx,y:sy,vx:Math.cos(q.a)*q.v,vy:Math.sin(q.a)*q.v,s:1,g:false,life:0,L:1,tw:1,hl:1});
       b.tw.splice(i,1)}}
     if(s%16===0){const oi=b.side,ii=1-oi,out=b.m[oi];b.side=ii;
       const base=angTo(out.x,out.y),n=4+Math.min(4,loop>>1),v=(118+loop*4)*sm();
-      for(let i=0;i<n;i++){const a=base+(i-(n-1)/2)*0.16;fireP(out.x+Math.cos(a)*(b.r+2),out.y+Math.sin(a)*(b.r+2),a,v,1,{wc:0.4});b.tw.push({at:s+6,mi:ii,a,v})}
+      for(let i=0;i<n;i++){const a=base+(i-(n-1)/2)*0.16;fireP(out.x+Math.cos(a)*(b.r+2),out.y+Math.sin(a)*(b.r+2),a,v,1,{wc:0.4,hl:1});b.tw.push({at:s+6,mi:ii,a,v})}
       S2.canon()}
     if(s%4===2){const m=b.m[(s>>2)%2],a=rnd(0,TAU);fireP(m.x+Math.cos(a)*(b.r+2),m.y+Math.sin(a)*(b.r+2),a,70*sm(),0,{wc:0.4})}
     if(p2&&s%16===8)for(const m of b.m)ring(m.x,m.y,10+Math.min(8,loop),85*sm(),0,s*0.1,b.r+3);
@@ -900,6 +917,10 @@ NB_K.string={
     if(!b.enter)b.y=b.ty+Math.sin(sw*0.17)*H*0.08*e;
     const lim=W*0.46/Math.cos(b.ang);
     for(const q of b.kk){q.u+=q.v*dt;if(q.u>lim){q.u=lim;q.v=-Math.abs(q.v)}if(q.u<-lim){q.u=-lim;q.v=Math.abs(q.v)}}
+    if(b.wp&&player){const w=b.wp;w.u+=w.d*300*dt;   // ひもを走る波: 通ったところから順に、あなたの側へ弾がはじき出される
+      if(Math.abs(w.u-w.last)>=24){w.last=w.u;const[tx,ty,nx,ny]=this.ax(b),pd=(player.x-b.x)*nx+(player.y-b.y)*ny,sg=pd>0?1:-1;
+        fire(b.x+tx*w.u,b.y+ty*w.u,Math.atan2(ny*sg,nx*sg),(88+loop*3)*sm(),1)}
+      if(Math.abs(w.u)>lim)b.wp=null}
     if(player&&!b.enter){const[,,nx,ny]=this.ax(b),d=(player.x-b.x)*nx+(player.y-b.y)*ny;
       if(b.pd!==undefined&&b.pd*d<0&&Math.abs(d)<60){const sg=d>0?1:-1;player.x=clamp(player.x+nx*sg*b.J,8,W-8);player.y=clamp(player.y+ny*sg*b.J,46+SAT,H-16-SAB);player.trail.length=0;S2.warp()}
       b.pd=(player.x-b.x)*nx+(player.y-b.y)*ny}
@@ -912,6 +933,7 @@ NB_K.string={
       fire(x,y,Math.atan2(ny,nx),v,0);if(p2)fire(x,y,Math.atan2(-ny,-nx),v,0);
       S2.pluck(mtof(curChord.b+12)*(j+2),0.45)}   // ひもの倍音(2〜6倍)
     if(p2&&s%16===8)for(const q of b.kk)ring(b.x+tx*q.u,b.y+ty*q.u,8+Math.min(8,loop),80*sm(),0,s*0.2,6);
+    if(s%32===16&&!b.wp){const d=Math.random()<0.5?1:-1,lim=W*0.5/Math.cos(b.ang);b.wp={u:-d*lim,d,last:-d*lim};S2.pluck(mtof(curChord.b+12),1.2)}
   },
   proj(b,o,type,ox,oy,ld){
     const[tx,ty,nx,ny]=this.ax(b),d1=(o.x-b.x)*nx+(o.y-b.y)*ny,d0=(ox-b.x)*nx+(oy-b.y)*ny;
@@ -926,7 +948,7 @@ NB_K.string={
     for(const sg of[1,-1]){const ox=nx*sg*b.J/2,oy=ny*sg*b.J/2;ctx.beginPath();ctx.moveTo(b.x-tx*L+ox,b.y-ty*L+oy);ctx.lineTo(b.x+tx*L+ox,b.y+ty*L+oy);ctx.stroke()}
     ctx.setLineDash([]);
     for(const[lw,al]of[[5,0.18],[1.4,0.95]]){ctx.strokeStyle='rgba(255,236,200,'+al+')';ctx.lineWidth=lw;ctx.beginPath();   // 定常波でふるえるひも
-      for(let i=0;i<=80;i++){const u=-L+2*L*i/80,w=Math.sin(u*0.03-worldT*5)*3*Math.sin(u*0.011+worldT*0.7),x=b.x+tx*u+nx*w,y=b.y+ty*u+ny*w;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+      for(let i=0;i<=80;i++){const u=-L+2*L*i/80,w=Math.sin(u*0.03-worldT*5)*3*Math.sin(u*0.011+worldT*0.7)+(b.wp?14*Math.exp(-Math.pow((u-b.wp.u)/18,2)):0),x=b.x+tx*u+nx*w,y=b.y+ty*u+ny*w;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
       ctx.stroke()}
     for(const q of b.kk){const x=b.x+tx*q.u,y=b.y+ty*q.u,rg=ctx.createRadialGradient(x,y,0,x,y,22);
       rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(0.3,'rgba(255,220,160,0.8)');rg.addColorStop(1,'rgba(255,180,100,0)');
@@ -947,16 +969,17 @@ NB_K.lrd={
     else ws.push({x:b.x,y:b.y,gm:6e5,s2:576,rs:18,absorb:18,lensE:26,warp:6400,ws2:2500})},
   upd(b,dt){
     if(b.ph===1&&!b.enter&&b.hp<b.max*0.5){b.ph=2;b.r=28;b.pulse=1;flash=0.9;spark(b.x,b.y,140,[255,120,90],260);ringFx(b.x,b.y,W*0.7,[255,140,110],1.4);S2.shed();
-      setBanner('繭が晴れた','赤い点の正体は、育ちざかりのブラックホール')}
+      setBanner('繭が晴れた','赤い点の正体は、育ちざかりのブラックホール');
+      for(const o of bullets)if(o.gas){const dx=o.x-b.x,dy=o.y-b.y,r=Math.hypot(dx,dy)+0.01;o.vx=dx/r*150*sm();o.vy=dy/r*150*sm();delete o.fc;o.gas=0}}   // 残ったガスはクエーサーの風で吹き飛ばされる
     b.ja+=dt*0.5;for(const d of b.disk)d.a+=dt*(2.4*Math.pow(24/d.r,1.5));
   },
   step(b,s,p2){
     if(b.ph===1){   // 重いガスの殻が、ゆっくり広がる
-      if(s%16===0)ring(b.x,b.y,12+Math.min(6,loop),58*sm(),1,s*0.07,46);
+      if(s%16===0){const n=10+Math.min(6,loop),off=s*0.07;for(let i=0;i<n;i++){const a=off+i*TAU/n;fireP(b.x+Math.cos(a)*48,b.y+Math.sin(a)*48,a,40*sm(),2,{fc:0,gas:1})}}   // 赤く暗いガスのかたまり
       if(s%8===4)fan(b.x,b.y,2,0.3,72*sm(),1);
       if(s%4===2){const a=rnd(0,TAU);fire(b.x+Math.cos(a)*46,b.y+Math.sin(a)*46,a,42*sm(),0)}
     }else{   // クエーサー: 両側に噴き出すジェットと、渦を巻く降着円盤
-      if(s%2===0)for(const sg of[0,Math.PI]){const a=b.ja+sg;fire(b.x+Math.cos(a)*30,b.y+Math.sin(a)*30,a+rnd(-0.03,0.03),(190+loop*6)*sm(),1)}
+      if(s%2===0)for(const sg of[0,Math.PI]){const a=b.ja+sg;fireP(b.x+Math.cos(a)*30,b.y+Math.sin(a)*30,a+rnd(-0.03,0.03),(190+loop*6)*sm(),1,{ln:1})}
       if(s%4===0)for(let k=0;k<2;k++){const a=rnd(0,TAU),R=66,vc=84;if(bullets.length<MAXB)bullets.push({x:b.x+Math.cos(a)*R,y:b.y+Math.sin(a)*R,vx:-Math.sin(a)*vc+Math.cos(a)*44,vy:Math.cos(a)*vc+Math.sin(a)*44,s:0,g:false,life:0,L:1})}
       if(s%16===8)fan(b.x,b.y,5+Math.min(5,loop),0.15,130*sm(),2);
     }
@@ -993,12 +1016,23 @@ NB_K.vacuum={
   wells(b,ws){ws.push({x:b.x,y:b.y,gm:1.6e5,s2:600,rs:5,absorb:0,lensE:8,warp:1600,ws2:1600})},
   upd(b,dt){b.x=W/2;b.rot+=dt*0.6;if(!b.enter)b.R=Math.min(Math.hypot(W,H),b.R+6*dt)},
   step(b,s,p2){
-    if(s%2===0)for(let k=0;k<3;k++){const a=b.rot+k*TAU/3+s*0.05;fire(b.x+Math.cos(a)*20,b.y+Math.sin(a)*20,a,(88+loop*3)*sm(),0)}
+    if(s%4===0)for(let k=0;k<2;k++){const a=b.rot+k*Math.PI+s*0.05;fire(b.x+Math.cos(a)*20,b.y+Math.sin(a)*20,a,(88+loop*3)*sm(),0)}
+    if(s%8===4){const sg=(s>>3)%2?1:-1;for(let i=0;i<6;i++){const a=b.rot+i*TAU/6;fireP(b.x+Math.cos(a)*22,b.y+Math.sin(a)*22,a,80*sm(),1,{br:1,brs:sg})}}   // 帽子のつばまで転がり、つばを回ってから落ちる
     if(s%16===0&&b.R>30){const n=Math.min(48,Math.round(b.R/9));   // 泡の壁に押し出される弾
       for(let i=0;i<n;i++){const a=i*TAU/n+s*0.02,x=b.x+Math.cos(a)*b.R,y=b.y+Math.sin(a)*b.R;if(x>-10&&x<W+10&&y>-10&&y<H+10)fire(x,y,a,30*sm(),1)}}
     if(p2&&s%16===8)fan(b.x,b.y,5+Math.min(4,loop>>1),0.17,135*sm(),2);
   },
-  proj(){return false},
+  proj(b,o,type,ox,oy,ld){
+    if(type!==1)return false;
+    if(o.br){const dx=o.x-b.x,dy=o.y-b.y,r=Math.hypot(dx,dy)+0.01,sg=o.brs||1;
+      if(o.br===1&&r>=70){o.br=2;o.bt2=0}
+      if(o.br===2){o.bt2+=ld;o.x=b.x+dx/r*70;o.y=b.y+dy/r*70;o.vx=-dy/r*75*sg;o.vy=dx/r*75*sg;
+        if(o.bt2>1.6){o.br=3;o.vx=dx/r*110*sm();o.vy=dy/r*110*sm()}}}
+    if(b.R>0&&!o.spl){const d0=Math.hypot(ox-b.x,oy-b.y),d1=Math.hypot(o.x-b.x,o.y-b.y);
+      if((d0-b.R)*(d1-b.R)<0){   // 泡の壁を抜けると、法則の違う真空で粒子が2つに分かれる
+        o.spl=1;o.hl=1;o.br=0;const a=Math.atan2(o.vy,o.vx),v=Math.hypot(o.vx,o.vy);o.vx=Math.cos(a+0.3)*v;o.vy=Math.sin(a+0.3)*v;
+        if(bullets.length<MAXB)bullets.push({x:o.x,y:o.y,vx:Math.cos(a-0.3)*v,vy:Math.sin(a-0.3)*v,s:o.s,g:false,life:o.life,L:1,spl:1,hl:1})}}
+    return false},
   hit(b,x,y){const dx=x-b.x,dy=y-b.y;return dx*dx+dy*dy<b.r*b.r},
   draw(b,h){
     const R=b.dex?40:b.R;
@@ -1016,6 +1050,34 @@ NB_K.vacuum={
   }
 };
 
+
+/* パルサー・連星・ブラックホールの、それぞれらしい攻撃 */
+const NB_SIG={
+  pulsar(b,s,p2){
+    // グリッチ: 自転が突然速まる(実際のパルサーで観測される現象)
+    if(p2&&s%48===24){b.rotV*=2.4;b.pulse=1;flash=Math.max(flash,0.25);S.wave();ring(b.x,b.y,24+Math.min(12,loop),110*sm(),0,b.rot,26)}
+  },
+  binary(b,s,p2){
+    // 重力波の四重極: 2つの腕をもつ渦巻きとして広がる
+    if(s%4===2)for(let i=0;i<24;i++){const a=i*TAU/24;if(Math.cos(2*(a-b.orb))>0.62)fire(b.x+Math.cos(a)*58,b.y+Math.sin(a)*58,a,(90+loop*3)*sm(),0)}
+  },
+  hole(b,s,p2){
+    // 光子球: 地平線のそばを回る光の輪。しばらく回ってから、ほどけて飛び出す
+    if(s%32===16){const R=52;gravAt(b.x+R,b.y);const v=Math.sqrt(Math.hypot(GX,GY)*R),n=14+Math.min(8,loop);
+      for(let i=0;i<n;i++){const a=i*TAU/n+b.t;fireP(b.x+Math.cos(a)*R,b.y+Math.sin(a)*R,a+Math.PI/2,v,0,{ln:1})}}
+  }
+};
+const NB_SIGU={
+  pulsar(b,dt){const base=(b.rotV<0?-1:1)*1.2;b.rotV+=(base-b.rotV)*(1-Math.exp(-0.45*dt))}   // グリッチのあと、ゆっくり元の速さへ
+};
+function drawSpecialBullet(o){
+  const c=tempRGB(-1+2*bulletColorIdx(o)/(NB-1)),col=(c[0]|0)+','+(c[1]|0)+','+(c[2]|0),r=SIZES[o.s];
+  if(o.ln){const sp=Math.hypot(o.vx,o.vy)+0.01,ux=o.vx/sp,uy=o.vy/sp,L=r*1.6+8;   // 光の筋
+    ctx.lineCap='round';ctx.strokeStyle='rgba('+col+',0.3)';ctx.lineWidth=r*1.6+3;ctx.beginPath();ctx.moveTo(o.x-ux*L,o.y-uy*L);ctx.lineTo(o.x+ux*L*0.4,o.y+uy*L*0.4);ctx.stroke();
+    ctx.strokeStyle='rgba('+col+',0.95)';ctx.lineWidth=Math.max(1.6,r*0.7);ctx.stroke();ctx.lineCap='butt'}
+  else{ctx.strokeStyle='rgba('+col+',0.3)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(o.x,o.y,r+1.5,0,TAU);ctx.stroke();   // 輪の弾
+    ctx.strokeStyle='rgba('+col+',0.95)';ctx.lineWidth=1.6;ctx.stroke();ctx.fillStyle='rgba('+col+',0.9)';ctx.fillRect(o.x-1,o.y-1,2,2)}
+}
 /* ---------- 進行 ---------- */
 function onBar(){
   phaseBars++;
@@ -1539,7 +1601,7 @@ function drawWorld(rdt,stop){
     ctx.strokeStyle='rgba('+c+',0.95)';ctx.lineWidth=1.8;ctx.stroke();
   }
   // 敵弾(色=ドップラー効果)
-  for(const b of bullets){const sp=sprites[b.s];ctx.drawImage(sp.row[bulletColorIdx(b)],b.x-sp.R,b.y-sp.R,sp.R*2,sp.R*2)}
+  for(const b of bullets){if(b.ln||b.hl){drawSpecialBullet(b);continue}const sp=sprites[b.s];ctx.drawImage(sp.row[bulletColorIdx(b)],b.x-sp.R,b.y-sp.R,sp.R*2,sp.R*2)}
   // 粒
   for(const p of parts){
     const a=1-p.life/p.max,c=p.c;
