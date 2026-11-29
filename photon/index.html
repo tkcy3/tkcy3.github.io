@@ -276,8 +276,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.8.0';
+const VER='0.8.1';
 const CHANGES=[
+  ['0.8.1','2026-11-30',['🎻 宇宙ひもの輪の弾が、ほどけるときに見えないほどの速さで飛んでいたのを直しました。1周目はゆるやかに広がってほどけます。2周目（深さ9）からは、輪が一気にはじけます']],
   ['0.8.0','2026-11-30',['⚡ 重力源が、体力が減るにつれて段階的に育つようになりました。深さ3〜4は3段階、深さ5からは4段階。段階が上がるたびに姿が変わり、それぞれらしい攻撃が加わります',
     'パルサーは逆回りの光の筋、マグネターは磁力線のつなぎかわり、連星は近づきながら重力波が高鳴り、ブラックホールは両極のジェット、ワームホールは時間のずれた弾が増え、宇宙ひもは波と輪が増え、赤い点は強い風、偽の真空は泡が加速して壁が内側へもくずれます',
     '🕳️ 繭が晴れたあとの赤い点が、自分の撃った弾を自分で吸い込んでいたのを直しました',
@@ -1009,10 +1010,12 @@ NB_K.string={
   },
   proj(b,o,type,ox,oy,ld){
     if(type===1&&o.lp){const L=b.lps.find(q=>q.id===o.lp);
-      if(!L||L.t>4.4){o.lp=0;if(!L){const a=o.k*TAU/10;o.vx=Math.cos(a)*80*sm();o.vy=Math.sin(a)*80*sm()}return false}   // ほどけたら、そのときの勢いのまま飛んでいく
+      if(!L||L.t>4.4){o.lp=0;const a=o.k*TAU/10+(L?L.t*1.1:0);
+        if(!L||loop>=8){const v=(loop>=8?260:80)*sm();o.vx=Math.cos(a)*v;o.vy=Math.sin(a)*v}   // 2周目からは、輪が一気にはじける
+        return false}   // 1周目は、そのときの勢いのまま飛んでいく
       // 終わりぎわは、ふるえが静まりながら輪がなめらかに広がりはじめ、そのまま四方へほどける
-      const fade=Math.max(0,1-Math.max(0,L.t-3.0)/1.2),ex=Math.max(0,L.t-3.2),R=(26+10*Math.sin(L.t*3.2)*fade)*(1-Math.min(L.t,3.2)*0.1)+ex*ex*42*sm(),a=o.k*TAU/10+L.t*1.5,px=L.x+Math.cos(a)*R,py=L.y+Math.sin(a)*R*(1+0.25*Math.sin(L.t*3.2)*fade);
-      if(ld>0){o.vx=(px-o.x)/ld;o.vy=(py-o.y)/ld}o.x=px;o.y=py;return false}
+      const fade=Math.max(0,1-Math.max(0,L.t-3.0)/1.2),ex=Math.max(0,L.t-3.2),R=(26+10*Math.sin(L.t*3.2)*fade)*(1-Math.min(L.t,3.2)*0.1)+ex*ex*(loop>=8?42:18)*sm(),a=o.k*TAU/10+L.t*1.1,px=L.x+Math.cos(a)*R,py=L.y+Math.sin(a)*R*(1+0.25*Math.sin(L.t*3.2)*fade);
+      if(ld>0&&o.lx!==undefined){o.vx=(px-o.lx)/ld;o.vy=(py-o.ly)/ld}o.lx=px;o.ly=py;o.x=px;o.y=py;return false}   // 前の位置からの差で速さを出す(勢いがはねないように)
     const[tx,ty,nx,ny]=this.ax(b),d1=(o.x-b.x)*nx+(o.y-b.y)*ny,d0=(ox-b.x)*nx+(oy-b.y)*ny;
     if(d0*d1<0){
       if(type===0)for(const q of b.kk)if(Math.hypot(o.x-(b.x+tx*q.u),o.y-(b.y+ty*q.u))<b.r+6)return false;
