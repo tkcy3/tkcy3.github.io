@@ -276,8 +276,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.8.4';
+const VER='0.8.5';
 const CHANGES=[
+  ['0.8.5','2026-11-30',['⚡ 超速の一撃の予告（点線と光の輪）をなくしました。よく見て、よけてください']],
   ['0.8.4','2026-11-30',['🔕 重力源の「第n段階」や「繭が晴れた」の文字を出さないようにしました。段階が上がったことは、攻撃の変化と音・光で伝わります。登場時の名前はこれまでどおりです']],
   ['0.8.3','2026-11-30',['⚡ どの重力源も、第2段階から「超速の一撃」を撃つようになりました。先に点線や光の輪で予告が出て、少しあとにその向きへ光に近い速さの弾が飛びます。予告が見えたら止まって、線から外れましょう','🎻 宇宙ひもの輪が一気にはじけるのは、深さ3からになりました']],
   ['0.8.2','2026-11-30',['🌀 2周目（深さ9）に入ると、すべての弾が一段速くなります。3周目、4周目…と周回するたびに、さらに一段ずつ速くなります','🔢 弾の数の上限も、1周ごとに少しずつ増えます']],
@@ -1244,10 +1245,10 @@ const NB_AWAKE={
     if(st>=4&&s%16===8&&b.R>40){const n=Math.min(40,Math.round(b.R/10));for(let i=0;i<n;i++){const a=i*TAU/n,x=b.x+Math.cos(a)*b.R,y=b.y+Math.sin(a)*b.R;if(x>-10&&x<W+10&&y>-10&&y<H+10)fire(x,y,a+Math.PI,40*sm(),1)}}}   // 壁が内側へもくずれる
 };
 /* ---------- 超速の一撃: どの重力源も、第2段階から「予告 → 超速の弾」を撃つ ----------
-   予告(線や輪)が出てから4拍(世界時0.6秒)後に、予告どおりの向きへ飛ぶ。止まれば時間も止まるので、予告を見て止まり、線から外れればよい
+   ガイドは出さない。止まれば時間も止まるので、よく見てよければよい
    速さ: 深さ1・2は控えめ、深さ3からは光の速さに近い弾 */
 function fastV(){return(loop<2?300:380)*sm()}
-function fastQ(b,s,o){(b.fq||(b.fq=[])).push(Object.assign({at:s+4},o));if(ac)S.wave()}
+function fastQ(b,s,o){(b.fq||(b.fq=[])).push(Object.assign({at:s+1},o));if(ac)S.wave()}
 const NB_FAST={
   pulsar(b,s,st){const a=angTo(b.x,b.y),n=st>=4?3:loop<2?1:2,ds=n===1?[0]:n===2?[-0.22,0.22]:[-0.32,0,0.32];
     fastQ(b,s,{x:b.x,y:b.y,dirs:ds.map(d=>a+d),kind:'line',fire(q){for(const d of q.dirs)for(let i=0;i<5;i++)fireP(q.x+Math.cos(d)*(26+i*14),q.y+Math.sin(d)*(26+i*14),d,fastV(),0,{ln:1})}})},   // 灯台の光が一瞬こちらを向く
@@ -1271,6 +1272,7 @@ function nbFast(b,s,st){
   const per=st>=4?16:32;if(s%per===(b.kind==='pulsar'?6:14))NB_FAST[b.kind](b,s,st);
 }
 function drawFastWarn(b){
+  return;   // ガイドは出さない(ユーザー: よく見てよければいい)
   if(!b.fq||!b.fq.length)return;
   ctx.globalCompositeOperation='lighter';
   for(const q of b.fq){const k=clamp((stepPos-(q.at-4))/4,0,1),bl=0.5+0.5*Math.sin(worldT*40);
