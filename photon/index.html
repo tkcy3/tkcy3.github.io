@@ -245,8 +245,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.3.0';
+const VER='0.3.1';
 const CHANGES=[
+  ['0.3.1','2026-11-29',['🌠 やられたとき、すぐに結果を出さずに余韻を残すようにしました。宇宙の時間がゆっくり止まり、原子の電子が1段ずつ落ちながら最後の光を放ちます（画面をタップすると結果へ進めます）']],
   ['0.3.0','2026-11-29',['🌌 重力源が8つになりました。パルサー・連星・ブラックホールに、宇宙の謎から5つ（マグネター・ワームホール・宇宙ひも・赤い点・偽の真空）が加わり、8つで宇宙をひとめぐりします','🔦 あなたの光子も、重力ではっきり曲がるようになりました。重い天体のそばを狙うと、光子が吸い寄せられて当たります','📖 図鑑に5つ、実績に6つ加えました。深さの実績は8つでひとめぐりに合わせて見直しました']],
   ['0.2.1','2026-11-29',['🔤 右下の「励起準位 n=」を「パワー n=」に変えて、何の数字か分かりやすくしました']],
   ['0.2.0','2026-11-29',['🏆 実績を見直しました。最初のうちに次々と取れてしまっていたので、点数・深さ・倒した数・遊んだ回数の目標を引き上げ、重力源は「1度も当たらずに倒す」ことを目標にしました','🔁 条件が変わった実績は、取り直しになります（ブラックホール・かすり・図鑑などの条件が同じものは、そのまま残ります）']],
@@ -1029,7 +1030,7 @@ function addScore(v){
   achScore();
 }
 function playerHit(){
-  lives--;player.inv=2.6;flash=0.8;grazeCombo=0;G.hits++;G.bossHit++;G.nearHor=0;
+  lastPow=power;lives--;player.inv=2.6;flash=0.8;grazeCombo=0;G.hits++;G.bossHit++;G.nearHor=0;
   S.hurt();vib(lives<=0?[80,60,160]:120);spark(player.x,player.y,50,[140,210,255],260);ringFx(player.x,player.y,180,[140,210,255],0.9);
   for(const b of bullets)if(parts.length<700)parts.push({k:0,x:b.x,y:b.y,vx:0,vy:0,life:0,max:0.5,c:[255,240,220]});
   bullets.length=0;
@@ -1069,6 +1070,7 @@ function update(dt){
   flash=Math.max(0,flash-dt*1.6);
   if(state!=='play'){
     if(state==='title')titleUpdate(dt);
+    if(state==='over'&&DEATH)deathUpdate(dt);
     timeF+=(0-timeF)*(1-Math.exp(-6*dt));
     if(ac)updateAudio(0,dt);
     return;
@@ -1526,7 +1528,7 @@ function drawWorld(rdt,stop){
     else{ctx.strokeStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+(a*0.6)+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.stroke()}
   }
   ctx.globalCompositeOperation='source-over';
-  drawPlayer();
+  if(state==='over'&&DEATH)drawDeath();else drawPlayer();
 }
 function txt(s,x,y,size,col,align,weight){ctx.font=(weight||400)+' '+size+'px '+FONT;ctx.fillStyle=col;ctx.textAlign=align||'left';ctx.fillText(s,x,y)}
 function drawHUD(stop){
@@ -1918,7 +1920,7 @@ function restoreSnap(){
 }
 
 /* ---------- 観測の始まりと終わり ---------- */
-function startNew(){unstore(LS_SNAP);newGame();state='play';hideTitle();achDay();const h=new Date().getHours();if(h<4)achGive('night')}
+function startNew(){deathStop();unstore(LS_SNAP);newGame();state='play';hideTitle();achDay();const h=new Date().getHours();if(h<4)achGive('night')}
 function gameOver(reason){
   if(state!=='play')return;
   state='over';ptr=null;close();
@@ -1928,7 +1930,7 @@ function gameOver(reason){
   store(LS_ST,ST);unstore(LS_SNAP);
   G.kills0=G.kills;G.kills=0;achAfterGame();G.kills=G.kills0;   // 累計はST.killsに入れたので二重に数えない
   sendLog(reason||'over');
-  if(reason==='giveup')showResult();else setTimeout(()=>{if(state==='over')showResult()},1600);
+  if(reason==='giveup')showResult();else deathStart();
 }
 const fmtT=s=>{s=Math.round(s);return Math.floor(s/60)+'分'+String(s%60).padStart(2,'0')+'秒'};
 function showResult(){
@@ -1953,7 +1955,7 @@ function refreshTitle(){
   $('#tBest').innerHTML=ST.best?`BEST <b>${ST.best.toLocaleString()}</b>　いちばん深く <b>${ST.bestDepth||1}</b>`:'';
   $('#a2hChip').classList.toggle('hidden',!canInstall()||isApp()||!!ST.a2h||(ST.games||0)<1);
 }
-function showTitle(){
+function showTitle(){deathStop();
   if(state==='play')saveSnap();
   close();state='title';ptr=null;titleInit=false;
   shots=[];bullets=[];enemies=[];motes=[];parts=[];boss=null;gwaves=[];banner=null;flash=0;player=null;
@@ -2069,6 +2071,56 @@ function sendLog(ev){
   }catch(e){}
 }
 
+/* ---------- やられたときの余韻: 原子が最後の光を放ち、宇宙がゆっくり止まっていく ----------
+   電子が上の準位から1段ずつ落ちるたびに、その色の光子を1つずつ放つ(下りていく鈴の音)。
+   いちばん下まで落ちると、確率の雲がほどけて波になり、静かな和音だけが残る */
+let DEATH=null,lastPow=1;
+function deathStart(){
+  DEATH={t:0,x:player.x,y:player.y,n:Math.max(1,lastPow),k:0,pad:null,shown:false,ev:0,tf0:Math.max(0.35,Math.min(1,tfEff))};
+  DEATH.tEnd=0.7+DEATH.n*0.34;DEATH.tRes=DEATH.tEnd+2.8;
+}
+function deathStop(){if(!DEATH)return;if(DEATH.pad&&ac)softRelease(DEATH.pad,ac.currentTime);DEATH=null}
+function deathUpdate(dt){
+  const D=DEATH;D.t+=dt;
+  const slow=D.tf0*Math.exp(-D.t*0.9);   // 宇宙の時間が、ゆっくり止まっていく
+  tfEff=slow<0.005?0:slow;scrollBg(dt*slow);
+  for(let i=shots.length-1;i>=0;i--){const q=shots[i];q.x+=q.vx*dt*slow;q.y+=q.vy*dt*slow;if(q.y<-30||q.x<-30||q.x>W+30){shots[i]=shots[shots.length-1];shots.pop()}}
+  for(let i=parts.length-1;i>=0;i--){const q=parts[i],d=dt*(q.dz?1:Math.max(0.15,slow));q.life+=d;
+    if(q.k===0){q.x+=q.vx*d;q.y+=q.vy*d;q.vx*=Math.exp(-2.2*d);q.vy*=Math.exp(-2.2*d)}else if(q.k===2){q.x+=q.vx*d;q.y+=q.vy*d}else q.r=q.r1*Math.sqrt(q.life/q.max);
+    if(q.life>q.max){parts[i]=parts[parts.length-1];parts.pop()}}
+  // 電子が1段ずつ落ち、その色の光子を放つ
+  while(D.k<D.n&&D.t>=0.7+D.k*0.34){
+    const lv=D.n-D.k,c=SPEC[Math.min(SPEC.length-1,lv-1)];
+    parts.push({k:1,x:D.x,y:D.y,r:0,r1:Math.max(W,H)*1.1,life:0,max:3.2,c,dz:1});
+    for(let i=0;i<6;i++){const a=D.k*0.5+i*TAU/6;parts.push({k:2,x:D.x,y:D.y,vx:Math.cos(a)*150,vy:Math.sin(a)*150,life:0,max:3,c,dz:1})}
+    if(ac&&SET.sound){const p=curChord.p.slice().sort((a,b)=>a-b),m=p[(D.n-1-D.k)%p.length]+24+Math.floor((D.n-1-D.k)/p.length)*12;bell(m,S.now(),0.42,sfxBus,2.6)}
+    D.k++;
+  }
+  if(D.ev===0&&D.t>=D.tEnd){D.ev=1;   // いちばん下の準位: 雲がほどけ、和音だけが残る
+    if(ac){const t=S.now();D.pad=softPad(curChord.p.map(m=>m+12),t);if(SET.sound)scat(curChord.p[0]+12,t+0.1,0)}}
+  if(!D.shown&&D.t>=D.tRes){D.shown=true;showResult()}
+}
+function drawDeath(){
+  const D=DEATH,x=D.x,y=D.y,lv=Math.max(1,D.n-D.k);
+  ctx.globalCompositeOperation='lighter';
+  const fall=D.t<D.tEnd?1:Math.max(0,1-(D.t-D.tEnd)/2.4);   // 雲がほどけて消えていく
+  const spread=D.t<D.tEnd?4:4+(D.t-D.tEnd)*60;
+  ctx.fillStyle='rgba(140,210,255,'+(0.55*fall)+')';
+  for(let i=0;i<60;i++){const g1=(Math.random()+Math.random()+Math.random()-1.5)*spread,g2=(Math.random()+Math.random()+Math.random()-1.5)*spread;ctx.fillRect(x+g1-0.7,y+g2-0.7,1.4,1.4)}
+  if(fall>0){
+    for(let k=1;k<=lv;k++){const r=5+k*2.6,c=SPEC[Math.min(SPEC.length-1,k-1)];ctx.strokeStyle='rgba('+c.join(',')+','+((k===lv?0.75:0.3)*fall)+')';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke()}
+    const ea=realT*2,er=5+lv*2.6;ctx.fillStyle='rgba(255,245,220,'+(0.95*fall)+')';ctx.beginPath();ctx.arc(x+Math.cos(ea)*er,y+Math.sin(ea)*er,1.9,0,TAU);ctx.fill();
+  }
+  ctx.globalCompositeOperation='source-over';
+}
+function drawDeathText(){
+  const D=DEATH;if(!D||D.t<D.tEnd+0.3)return;
+  const a=Math.min(1,(D.t-D.tEnd-0.3)/1.2);
+  txt('観測終了',W/2,H*0.42,22,'rgba(235,242,255,'+(a*0.95)+')','center',800);
+  txt('あなたが放った光は、いまも宇宙を進んでいる',W/2,H*0.42+28,12,'rgba(170,195,245,'+(a*0.85)+')','center',500);
+}
+document.addEventListener('pointerdown',()=>{if(state==='over'&&DEATH&&!DEATH.shown&&DEATH.t>1.2){DEATH.shown=true;showResult()}},true);
+
 /* ---------- 描画のまとめ ---------- */
 function render(rdt){
   const ovl=OVL(),stop=state==='play'?(ovl?1:clamp(1-timeF/0.25,0,vacIn()?0.65:1)):0;
@@ -2076,12 +2128,12 @@ function render(rdt){
   drawWorld(rdt,state==='play'&&!ovl?stop:0);
   if(state==='play'||state==='over'){
     if(stop>0){ctx.fillStyle='rgba(30,50,130,'+(0.09*stop)+')';ctx.fillRect(0,0,W,H)}
-    drawHUD(state==='play'&&!ovl?stop:0);drawBanner();
+    drawHUD(state==='play'&&!ovl?stop:0);drawBanner();drawDeathText();
   }
   if(flash>0){ctx.fillStyle='rgba(220,235,255,'+(flash*0.35)+')';ctx.fillRect(0,0,W,H)}
   const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);
   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,8,0.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
-  if(state==='over'){ctx.fillStyle='rgba(2,3,12,0.35)';ctx.fillRect(0,0,W,H)}
+  if(state==='over'){ctx.fillStyle='rgba(2,3,12,'+(DEATH&&!DEATH.shown?Math.min(0.3,DEATH.t*0.08):0.35)+')';ctx.fillRect(0,0,W,H)}
 }
 
 /* ---------- ループ・起動 ---------- */
