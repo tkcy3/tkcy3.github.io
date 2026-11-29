@@ -276,8 +276,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.8.2';
+const VER='0.8.3';
 const CHANGES=[
+  ['0.8.3','2026-11-30',['⚡ どの重力源も、第2段階から「超速の一撃」を撃つようになりました。先に点線や光の輪で予告が出て、少しあとにその向きへ光に近い速さの弾が飛びます。予告が見えたら止まって、線から外れましょう','🎻 宇宙ひもの輪が一気にはじけるのは、深さ3からになりました']],
   ['0.8.2','2026-11-30',['🌀 2周目（深さ9）に入ると、すべての弾が一段速くなります。3周目、4周目…と周回するたびに、さらに一段ずつ速くなります','🔢 弾の数の上限も、1周ごとに少しずつ増えます']],
   ['0.8.1','2026-11-30',['🎻 宇宙ひもの輪の弾が、ほどけるときに見えないほどの速さで飛んでいたのを直しました。1周目はゆるやかに広がってほどけます。2周目（深さ9）からは、輪が一気にはじけます']],
   ['0.8.0','2026-11-30',['⚡ 重力源が、体力が減るにつれて段階的に育つようになりました。深さ3〜4は3段階、深さ5からは4段階。段階が上がるたびに姿が変わり、それぞれらしい攻撃が加わります',
@@ -802,6 +803,7 @@ function bossStep(b,s){
   const p2=b.hp<b.max*0.5;
   {const N=bossStages(),st=Math.min(N,1+Math.floor((1-b.hp/b.max)*N));if(st!==(b.st||1)){b.st=st;bossStageUp(b,st)}else b.st=st;}
   if(b.st>=3&&NB_AWAKE[b.kind])NB_AWAKE[b.kind](b,s,b.st);
+  nbFast(b,s,b.st||1);
   if(NB_K[b.kind]){NB_K[b.kind].step(b,s,p2);return}
   if(NB_SIG[b.kind])NB_SIG[b.kind](b,s,p2);
   if(b.kind==='pulsar'){
@@ -1015,10 +1017,10 @@ NB_K.string={
   proj(b,o,type,ox,oy,ld){
     if(type===1&&o.lp){const L=b.lps.find(q=>q.id===o.lp);
       if(!L||L.t>4.4){o.lp=0;const a=o.k*TAU/10+(L?L.t*1.1:0);
-        if(!L||loop>=8){const v=(loop>=8?260:80)*sm();o.vx=Math.cos(a)*v;o.vy=Math.sin(a)*v}   // 2周目からは、輪が一気にはじける
+        if(!L||loop>=2){const v=(loop>=2?260:80)*sm();o.vx=Math.cos(a)*v;o.vy=Math.sin(a)*v}   // 深さ3からは、輪が一気にはじける
         return false}   // 1周目は、そのときの勢いのまま飛んでいく
       // 終わりぎわは、ふるえが静まりながら輪がなめらかに広がりはじめ、そのまま四方へほどける
-      const fade=Math.max(0,1-Math.max(0,L.t-3.0)/1.2),ex=Math.max(0,L.t-3.2),R=(26+10*Math.sin(L.t*3.2)*fade)*(1-Math.min(L.t,3.2)*0.1)+ex*ex*(loop>=8?42:18)*sm(),a=o.k*TAU/10+L.t*1.1,px=L.x+Math.cos(a)*R,py=L.y+Math.sin(a)*R*(1+0.25*Math.sin(L.t*3.2)*fade);
+      const fade=Math.max(0,1-Math.max(0,L.t-3.0)/1.2),ex=Math.max(0,L.t-3.2),R=(26+10*Math.sin(L.t*3.2)*fade)*(1-Math.min(L.t,3.2)*0.1)+ex*ex*(loop>=2?42:18)*sm(),a=o.k*TAU/10+L.t*1.1,px=L.x+Math.cos(a)*R,py=L.y+Math.sin(a)*R*(1+0.25*Math.sin(L.t*3.2)*fade);
       if(ld>0&&o.lx!==undefined){o.vx=(px-o.lx)/ld;o.vy=(py-o.ly)/ld}o.lx=px;o.ly=py;o.x=px;o.y=py;return false}   // 前の位置からの差で速さを出す(勢いがはねないように)
     const[tx,ty,nx,ny]=this.ax(b),d1=(o.x-b.x)*nx+(o.y-b.y)*ny,d0=(ox-b.x)*nx+(oy-b.y)*ny;
     if(d0*d1<0){
@@ -1240,7 +1242,44 @@ const NB_AWAKE={
   vacuum(b,s,st){
     if(st>=4&&s%16===8&&b.R>40){const n=Math.min(40,Math.round(b.R/10));for(let i=0;i<n;i++){const a=i*TAU/n,x=b.x+Math.cos(a)*b.R,y=b.y+Math.sin(a)*b.R;if(x>-10&&x<W+10&&y>-10&&y<H+10)fire(x,y,a+Math.PI,40*sm(),1)}}}   // 壁が内側へもくずれる
 };
+/* ---------- 超速の一撃: どの重力源も、第2段階から「予告 → 超速の弾」を撃つ ----------
+   予告(線や輪)が出てから4拍(世界時0.6秒)後に、予告どおりの向きへ飛ぶ。止まれば時間も止まるので、予告を見て止まり、線から外れればよい
+   速さ: 深さ1・2は控えめ、深さ3からは光の速さに近い弾 */
+function fastV(){return(loop<2?300:380)*sm()}
+function fastQ(b,s,o){(b.fq||(b.fq=[])).push(Object.assign({at:s+4},o));if(ac)S.wave()}
+const NB_FAST={
+  pulsar(b,s,st){const a=angTo(b.x,b.y),n=st>=4?3:loop<2?1:2,ds=n===1?[0]:n===2?[-0.22,0.22]:[-0.32,0,0.32];
+    fastQ(b,s,{x:b.x,y:b.y,dirs:ds.map(d=>a+d),kind:'line',fire(q){for(const d of q.dirs)for(let i=0;i<5;i++)fireP(q.x+Math.cos(d)*(26+i*14),q.y+Math.sin(d)*(26+i*14),d,fastV(),0,{ln:1})}})},   // 灯台の光が一瞬こちらを向く
+  magnetar(b,s,st){const n=loop<2?12:16+Math.min(6+LAPN(),loop),off=rnd(0,TAU);
+    fastQ(b,s,{x:b.x,y:b.y,kind:'ring',r:30,fire(q){for(let i=0;i<n;i++){const a=off+i*TAU/n;fireP(q.x+Math.cos(a)*24,q.y+Math.sin(a)*24,a,fastV(),0,{fc:NB-1})}b.pulse=1;flash=Math.max(flash,0.3)}})},   // 巨大フレア: 青い光がいちばん先に届く
+  binary(b,s,st){const o=b.orb,ds=[];for(const c of[0,Math.PI])for(let i=-2;i<=2;i++)ds.push(o+c+i*0.12);
+    fastQ(b,s,{x:b.x,y:b.y,dirs:[o,o+Math.PI],kind:'line',fire(q){for(const d of ds)fireP(q.x+Math.cos(d)*30,q.y+Math.sin(d)*30,d,fastV()*0.9,0,{hl:1});gwaves.push({x:q.x,y:q.y,r:0,amp:12,rot:o})}})},   // 重力波の腕が光の速さで走る
+  hole(b,s,st){const n=loop<2?12:16,off=b.t||0;
+    fastQ(b,s,{x:b.x,y:b.y,kind:'ring',r:52,fire(q){const R=52;gravAt(q.x+R,q.y);const v=Math.max(fastV(),Math.sqrt(Math.hypot(GX,GY)*R)*1.8);for(let i=0;i<n;i++){const a=off+i*TAU/n;fireP(q.x+Math.cos(a)*R,q.y+Math.sin(a)*R,a,v,0,{ln:1})}}})},   // 光子球がくずれ、外へほどけ出す
+  worm(b,s,st){if(!b.m)return;const m=b.m[b.side===undefined?0:b.side],a=angTo(m.x,m.y),ds=[a-0.12,a,a+0.12];
+    fastQ(b,s,{x:m.x,y:m.y,dirs:[a],kind:'line',fire(q){for(const d of ds)fireP(q.x+Math.cos(d)*(b.r+4),q.y+Math.sin(d)*(b.r+4),d,fastV(),1,{hl:1})}})},   // 時空の近道を通ってきた弾
+  string(b,s,st){},   // 宇宙ひもは、ちぎれた輪が一気にはじける
+  lrd(b,s,st){if(b.ph!==2)return;const a=angTo(b.x,b.y);
+    fastQ(b,s,{x:b.x,y:b.y,dirs:[a,a+Math.PI],kind:'line',fire(q){for(const d of q.dirs)for(let i=0;i<6;i++)fireP(q.x+Math.cos(d)*(40+i*13),q.y+Math.sin(d)*(40+i*13),d,fastV(),0,{ln:1})}})},   // 相対論的ジェット
+  vacuum(b,s,st){if(!(b.R>30))return;const n=Math.min(14,4+Math.round(b.R/40)),off=rnd(0,TAU),R=b.R;
+    fastQ(b,s,{x:b.x,y:b.y,kind:'ring',r:R,grow:1,fire(q){const R2=b.R;for(let i=0;i<n;i++){const a=off+i*TAU/n,x=q.x+Math.cos(a)*R2,y=q.y+Math.sin(a)*R2;if(x>-10&&x<W+10&&y>-10&&y<H+10)fireP(x,y,a,fastV(),1,{ln:1})}}})}   // 泡の壁が光の速さで押しよせる
+};
+function nbFast(b,s,st){
+  if(b.fq&&b.fq.length){for(const q of b.fq)if(s>=q.at&&!q.done){q.done=1;q.fire(q)}b.fq=b.fq.filter(q=>!q.done)}
+  if(b.dex||st<2||!NB_FAST[b.kind])return;
+  const per=st>=4?16:32;if(s%per===(b.kind==='pulsar'?6:14))NB_FAST[b.kind](b,s,st);
+}
+function drawFastWarn(b){
+  if(!b.fq||!b.fq.length)return;
+  ctx.globalCompositeOperation='lighter';
+  for(const q of b.fq){const k=clamp((stepPos-(q.at-4))/4,0,1),bl=0.5+0.5*Math.sin(worldT*40);
+    if(q.kind==='line'){ctx.setLineDash([10,8]);ctx.lineDashOffset=-worldT*120;ctx.lineWidth=2+k*2.5;ctx.strokeStyle='rgba(190,230,255,'+(0.38+0.45*k*(0.7+0.3*bl))+')';
+      for(const d of q.dirs){ctx.beginPath();ctx.moveTo(q.x+Math.cos(d)*20,q.y+Math.sin(d)*20);ctx.lineTo(q.x+Math.cos(d)*1400,q.y+Math.sin(d)*1400);ctx.stroke()}ctx.setLineDash([])}
+    else{const R=q.grow?(b.R||q.r):q.r;ctx.lineWidth=2+k*3;ctx.strokeStyle='rgba(190,230,255,'+(0.38+0.45*k*(0.7+0.3*bl))+')';ctx.beginPath();ctx.arc(q.x,q.y,R+60*(1-k),0,TAU);ctx.stroke()}}
+  ctx.globalCompositeOperation='source-over';
+}
 function drawBossStage(b){
+  drawFastWarn(b);
   const st=b.st||1;if(st<3||b.dex)return;
   ctx.globalCompositeOperation='lighter';ctx.setLineDash([4,10]);ctx.lineWidth=1.5;
   for(let k=3;k<=st;k++){ctx.lineDashOffset=-worldT*(k%2?30:-24);ctx.strokeStyle='rgba(255,215,170,'+(0.35-(k-3)*0.08)+')';ctx.beginPath();ctx.arc(b.x,b.y,b.r+26+(k-3)*12,0,TAU);ctx.stroke()}
