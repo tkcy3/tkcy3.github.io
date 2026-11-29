@@ -245,8 +245,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.4.0';
+const VER='0.4.1';
 const CHANGES=[
+  ['0.4.1','2026-11-29',['🪐 重力に捕まった弾は、もっと長く回り、中心のすぐそばまで落ちてから弾き出されるようにしました。捕まっている様子が見やすくなります']],
   ['0.4.0','2026-11-29',['🎯 8つの重力源に、それぞれらしい攻撃を加えました',
     'パルサー: 光の筋のビーム。後半は自転が急に速まる「グリッチ」',
     'マグネター: 磁力線にそってすべる粒の列',
@@ -580,8 +581,9 @@ function ejectCheck(o,dt){
   for(let i=0;i<wells.length;i++){const q=wells[i],dx=o.x-q.x,dy=o.y-q.y,f=q.gm/(dx*dx+dy*dy+q.s2);if(f>best){best=f;w=q}}
   const dx=o.x-w.x,dy=o.y-w.y,r=Math.sqrt(dx*dx+dy*dy)+0.001,R=Math.sqrt(r*r+w.s2),v2=o.vx*o.vx+o.vy*o.vy;
   if(v2*0.5-w.gm/R<0&&r<240){
-    o.bt=(o.bt||0)+dt;
-    if(o.bt>2.4){const sp=Math.sqrt(2*w.gm/R)*1.3,v=Math.sqrt(v2)+0.001;
+    o.bt=(o.bt||0)+dt;const rin=Math.max(40,Math.sqrt(w.s2)*1.6);
+    // しばらく回り、中心のすぐそばまで落ちてきたところで弾き出す(見つからなければ時間切れで)
+    if((o.bt>3.2&&r<rin)||o.bt>9){const sp=Math.sqrt(2*w.gm/R)*1.2,v=Math.sqrt(v2)+0.001;
       let ux=o.vx/v*0.55+dx/r,uy=o.vy/v*0.55+dy/r;const u=Math.hypot(ux,uy)+0.001;
       o.vx=ux/u*sp;o.vy=uy/u*sp;o.bt=-2;return true}
   }else if(o.bt>0)o.bt=Math.max(0,o.bt-dt);
