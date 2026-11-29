@@ -245,8 +245,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.3.1';
+const VER='0.3.2';
 const CHANGES=[
+  ['0.3.2','2026-11-29',['💚 緑のエネルギーも、重い天体にほどほどに引き寄せられるようになりました（ブラックホールの地平線に落ちたぶんは戻りません）']],
   ['0.3.1','2026-11-29',['🌠 やられたとき、すぐに結果を出さずに余韻を残すようにしました。宇宙の時間がゆっくり止まり、原子の電子が1段ずつ落ちながら最後の光を放ちます（画面をタップすると結果へ進めます）']],
   ['0.3.0','2026-11-29',['🌌 重力源が8つになりました。パルサー・連星・ブラックホールに、宇宙の謎から5つ（マグネター・ワームホール・宇宙ひも・赤い点・偽の真空）が加わり、8つで宇宙をひとめぐりします','🔦 あなたの光子も、重力ではっきり曲がるようになりました。重い天体のそばを狙うと、光子が吸い寄せられて当たります','📖 図鑑に5つ、実績に6つ加えました。深さの実績は8つでひとめぐりに合わせて見直しました']],
   ['0.2.1','2026-11-29',['🔤 右下の「励起準位 n=」を「パワー n=」に変えて、何の数字か分かりやすくしました']],
@@ -1154,7 +1155,10 @@ function sim(dt){
     const m=motes[i];m.t+=dt;
     const dx=player.x-m.x,dy=player.y-m.y,d=Math.hypot(dx,dy)+0.01;
     if(d<110||magnetAll>0){const a=magnetAll>0?900:700;m.vx+=dx/d*a*dt;m.vy+=dy/d*a*dt;m.vx*=0.96;m.vy*=0.96}
-    else{m.vx*=Math.exp(-1.5*dt);m.vy+=(40-m.vy)*(1-Math.exp(-1.2*dt))}
+    else{gravAt(m.x,m.y);
+      if(GABS){motes[i]=motes[motes.length-1];motes.pop();if(parts.length<700)parts.push({k:0,x:m.x,y:m.y,vx:0,vy:0,life:0,max:0.4,c:[120,255,140]});continue}   // 地平線に落ちたエネルギーは戻らない
+      m.vx+=GX*0.45*dt;m.vy+=GY*0.45*dt;   // 引かれすぎると敵の弾といっしょに固まるので、ほどほどに
+      m.vx*=Math.exp(-1.5*dt);m.vy+=(40-m.vy)*(1-Math.exp(-1.2*dt))}
     m.x+=m.vx*dt;m.y+=m.vy*dt;
     if(d<18){motes[i]=motes[motes.length-1];motes.pop();collectMote();continue}
     if(m.y>H+20||m.t>16){motes[i]=motes[motes.length-1];motes.pop()}
