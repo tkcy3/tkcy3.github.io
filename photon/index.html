@@ -245,13 +245,14 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.1.0';
+const VER='0.1.1';
 const CHANGES=[
+  ['0.1.1','2026-11-29',['📝 プレイ記録の送信を始めました（設定でいつでも止められます）']],
   ['0.1.0','2026-11-29',['🌌 PHOTON をはじめて公開しました','⏳ 指を動かしたぶんだけ宇宙の時間が進み、止めれば宇宙も止まります。止まっているあいだは、弾がこれから進む道が見えます','🪐 暗黒物質・パルサー・連星・ブラックホールが、弾も光もあなたも引き寄せます','🔭 図鑑・実績・設定・遊び方をそろえました']]
 ];
 /* ---------- プレイ記録: ゲームが終わるごとに1行、作者のGoogleフォーム(→共通スプレッドシートの「PHOTON」シート)へ。
    SHARE_URL が空のあいだは何も送らず、同意画面も出さない ---------- */
-const SHARE_URL='',SHARE_ENTRY='';
+const SHARE_URL='https://docs.google.com/forms/d/e/1FAIpQLScmDFpLPy1ZzuTQKVSeR5438vlGUlXa9NryKw0CA9ZNrhnQEw/formResponse',SHARE_ENTRY='entry.1304791367';
 const LS_ST='photon_st',LS_SET='photon_set',LS_SNAP='photon_s',LS_ACH='photon_ach_v1';
 const $=s=>document.querySelector(s);
 function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
