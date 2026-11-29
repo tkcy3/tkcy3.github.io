@@ -245,8 +245,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.4.1';
+const VER='0.5.0';
 const CHANGES=[
+  ['0.5.0','2026-11-29',['♾️ スタートのときと、重力源を倒したあとの静かなあいだは、指を離していても原子が8の字を描いて進むようになりました（8の字は、三体問題で見つかった星の軌道の形です）','🛑 敵があらわれると、ブレーキがかかるように減速して静止します。指を動かすと、いつでも自分の操作にもどります']],
   ['0.4.1','2026-11-29',['🪐 重力に捕まった弾は、もっと長く回り、中心のすぐそばまで落ちてから弾き出されるようにしました。捕まっている様子が見やすくなります']],
   ['0.4.0','2026-11-29',['🎯 8つの重力源に、それぞれらしい攻撃を加えました',
     'パルサー: 光の筋のビーム。後半は自転が急に速まる「グリッチ」',
@@ -1162,6 +1163,7 @@ function update(dt){
   // キーボード(PC確認用)
   const kx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),ky=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
   if((kx||ky)&&!ovl){const n=Math.hypot(kx,ky),sp=(keys.Shift?120:240)*dt;movePlayer(kx/n*sp,ky/n*sp)}
+  if(!ovl)cruiseUpdate(dt);
   // 動いた量 → 時間の流れ
   const target=Math.min(1.6,(moveAcc/Math.max(dt,1e-4))/REF);moveAcc=0;
   timeF+=(target-timeF)*(1-Math.exp(-(target>timeF?20:9)*dt));
@@ -2004,7 +2006,7 @@ function restoreSnap(){
 }
 
 /* ---------- 観測の始まりと終わり ---------- */
-function startNew(){deathStop();unstore(LS_SNAP);newGame();state='play';hideTitle();achDay();const h=new Date().getHours();if(h<4)achGive('night')}
+function startNew(){deathStop();CR.lead=true;CR.on=false;CR.prev='';unstore(LS_SNAP);newGame();state='play';hideTitle();achDay();const h=new Date().getHours();if(h<4)achGive('night')}
 function gameOver(reason){
   if(state!=='play')return;
   state='over';ptr=null;close();
@@ -2155,6 +2157,31 @@ function sendLog(ev){
   }catch(e){}
 }
 
+/* ---------- 自動航行: スタート時と重力源のあいだ(敵がいない静かな時間)は、指を離していても原子が「8の字」を描いて進む ----------
+   8の字は、三体問題で見つかった「3つの星が同じ8の字を追いかけ合う」軌道の形。
+   原子が動いたぶんだけ時間が進むのは同じ。敵があらわれたら、ブレーキをかけるように減速して静止する */
+const CR={on:false,a:0,ph:0,cx:0,cy:0,lead:false,prev:''};
+function calmPhase(){
+  if(dirPhase==='waves'&&CR.prev==='clear')CR.lead=true;CR.prev=dirPhase;   // 重力源のあと、新しい深さに入った
+  if(dirPhase==='clear')return true;
+  if(CR.lead&&dirPhase==='waves'){if(enemies.some(e=>e.y>24)||bullets.length)CR.lead=false;return CR.lead}   // 敵が見えはじめるまで
+  return false;
+}
+function cruiseUpdate(dt){
+  if(!player||OVL())return;
+  if(ptr||keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown){CR.on=false;CR.a=0;return}   // 指で動かしているあいだは、指にまかせる
+  const want=calmPhase();
+  if(want&&!CR.on){CR.on=true;CR.a=0;CR.ph=0;CR.cx=player.x;CR.cy=player.y}   // いまいる場所を8の字の交点にして走り出す
+  if(!CR.on)return;
+  CR.a=clamp(CR.a+(want?dt/0.8:-dt/1.3),0,1);
+  if(CR.a===0&&!want){CR.on=false;return}   // ブレーキで止まりきった
+  const e=CR.a*CR.a*(3-2*CR.a);
+  CR.cx+=(clamp(CR.cx,W*0.34,W*0.66)-CR.cx)*(1-Math.exp(-0.7*dt));   // 交点は、画面の下の真ん中あたりへゆっくり寄る
+  CR.cy+=(clamp(CR.cy,H*0.62,H*0.78)-CR.cy)*(1-Math.exp(-0.7*dt));
+  CR.ph+=dt*1.95*e;
+  const A=Math.min(110,W*0.28),B=40,tx=CR.cx+A*Math.sin(CR.ph),ty=CR.cy+B*Math.sin(2*CR.ph);
+  movePlayer(tx-player.x,ty-player.y);
+}
 /* ---------- やられたときの余韻: 原子が最後の光を放ち、宇宙がゆっくり止まっていく ----------
    電子が上の準位から1段ずつ落ちるたびに、その色の光子を1つずつ放つ(下りていく鈴の音)。
    いちばん下まで落ちると、確率の雲がほどけて波になり、静かな和音だけが残る */
