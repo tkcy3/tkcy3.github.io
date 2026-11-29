@@ -245,8 +245,9 @@ var TKCS = (function(){
 {
 'use strict';
 /* ---------- バージョン・更新内容(ほかのゲームと同じ形。ずっとベータ版なので 0.〜) ---------- */
-const VER='0.6.7';
+const VER='0.6.8';
 const CHANGES=[
+  ['0.6.8','2026-11-29',['🫧 自動で進むときの動きを、規則正しいゆらゆらから、ゆっくりふわふわ漂う動きにしました']],
   ['0.6.7','2026-11-29',['💠 残機は最大3つまでにしました（20万点ごとに増えるのは、3つより少ないときだけ）']],
   ['0.6.6','2026-11-29',['✨ 天の川は、ときどきだけ通りすぎるようにしました（世界の時間でおよそ1〜2分半に一度）。色はそのときの深さの重力源に合わせて変わります']],
   ['0.6.5','2026-11-29',['🌙 背景の天の川を暗くして、弾を見やすくしました。アイコンの星の帯もうすくしました']],
@@ -2201,7 +2202,7 @@ function sendLog(ev){
    スタート: 画面の真ん中から、ゆらぎながら画面の下のほうへ降りてくる。
    重力源を倒したあと: いちど真ん中へ向かい、またゆらぎながら下へ戻る。
    原子が動いたぶんだけ時間が進むのは同じ。敵が見えはじめたら、ブレーキをかけるように減速して静止する */
-const CR={on:false,a:0,ph:0,ax:0,ay:0,mode:'down',lead:false,prev:'',up:false};
+const CR={on:false,a:0,ph:0,ax:0,ay:0,mode:'down',lead:false,prev:'',up:false,p:[0,0,0,0,0]};
 function calmPhase(){
   if(dirPhase==='clear'&&CR.prev!=='clear')CR.up=true;   // 重力源を倒した: 次の航行はいちど真ん中へ
   if(dirPhase==='waves'&&CR.prev==='clear')CR.lead=true;CR.prev=dirPhase;
@@ -2213,18 +2214,22 @@ function cruiseUpdate(dt){
   if(!player||OVL())return;
   const want=calmPhase();
   if(ptr||keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown){CR.on=false;CR.a=0;return}   // 指で動かしているあいだは、指にまかせる
-  if(want&&!CR.on){CR.on=true;CR.a=0;CR.ph=0;CR.ax=player.x;CR.ay=player.y;CR.mode=CR.up?'up':'down';CR.up=false}
+  if(want&&!CR.on){CR.on=true;CR.a=0;CR.ph=0;CR.ax=player.x;CR.ay=player.y;CR.mode=CR.up?'up':'down';CR.up=false;CR.p=CR.p.map(()=>Math.random()*TAU)}
   if(!CR.on)return;
   CR.a=clamp(CR.a+(want?dt/0.7:-dt/1.3),0,1);
   if(CR.a===0&&!want){CR.on=false;return}   // ブレーキで止まりきった
   const e=CR.a*CR.a*(3-2*CR.a),top=H*0.5,bot=H*0.76;
   const ty=CR.mode==='up'?top:bot,dy=ty-CR.ay;
-  CR.ay+=Math.sign(dy)*Math.min(Math.abs(dy),95*e*dt);
+  CR.ay+=Math.sign(dy)*Math.min(Math.abs(dy),80*e*dt);
   if(CR.mode==='up'&&Math.abs(ty-CR.ay)<2)CR.mode='down';
   CR.ax+=(W/2-CR.ax)*(1-Math.exp(-0.9*e*dt));
-  CR.ph+=dt*3.0*e;
-  const A=Math.min(70,W*0.18)*e,tx=CR.ax+A*Math.sin(CR.ph),tyy=CR.ay+10*Math.sin(CR.ph*2);   // 左右にゆらぎ、少し上下にも
-  movePlayer(tx-player.x,tyy-player.y);
+  CR.ph+=dt*e;
+  // ふわふわ: 速さの違うゆっくりした揺れを重ねて、規則正しく見えないように(水の中を漂うように)
+  const t=CR.ph,P=CR.p,A=Math.min(72,W*0.19)*e,B=34*e;
+  const ox=A*(0.62*Math.sin(0.53*t+P[0])+0.38*Math.sin(1.27*t+P[1])+0.18*Math.sin(2.11*t+P[4])),oy=B*(0.6*Math.sin(0.71*t+P[2])+0.4*Math.sin(1.63*t+P[3]));
+  const tx=CR.ax+ox-A*(0.62*Math.sin(P[0])+0.38*Math.sin(P[1])+0.18*Math.sin(P[4])),tyy=CR.ay+oy-B*(0.6*Math.sin(P[2])+0.4*Math.sin(P[3]));   // 走り出しは今の位置から
+  const bx=player.x,by=player.y;movePlayer(tx-player.x,tyy-player.y);
+  moveAcc+=Math.hypot(player.x-bx,player.y-by)*1.4*e;   // ゆっくり漂っていても、宇宙はほどよい速さで進む(テンポのため)
 }
 /* ---------- やられたときの余韻: 原子が最後の光を放ち、宇宙がゆっくり止まっていく ----------
    電子が上の準位から1段ずつ落ちるたびに、その色の光子を1つずつ放つ(下りていく鈴の音)。
