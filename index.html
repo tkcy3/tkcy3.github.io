@@ -476,8 +476,8 @@ function refreshVer(){ var n = verUnseen(), b = $('verBtn'); b.textContent = 'v'
 var chgBack = null;
 function openCl(back){
   ls('tkcy3_portal_seen_ver', VERSION); refreshVer();
-  var top = CHANGELOG[0];
-  var days = chgByDay().map(function(g){ return {d:g.d, items:g.items.filter(function(x){ return top.items.indexOf(x) < 0; })}; }).filter(function(g){ return g.items.length; });
+  // 6本共通の見せ方: 日付ごとにまとめ、いちばん新しい日はぜんぶ開いて、それより前の日はたたむ
+  var days = chgByDay(), top = days.shift();
   var ul = function(items){ return '<ul>' + items.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>'; };
   var dt = function(d){ return d.slice(5).replace('-', '/'); };
   $('chgVer').textContent = 'v' + VERSION;
