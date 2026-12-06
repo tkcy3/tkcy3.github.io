@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import { minify } from 'terser';
+const src = fs.readFileSync('src/mini.js', 'utf8');
+const out = await minify(src, { ecma: 2020, compress: { passes: 3 }, mangle: { toplevel: true }, format: { ascii_only: true, quote_style: 1 } });
+const code = out.code.trim();
+const light = 'javascript:' + code.replace(/%/g, '%25').replace(/ /g, '%20').replace(/#/g, '%23').replace(/[?]/g, '%3F').replace(/"/g, '%22').replace(/</g, '%3C').replace(/>/g, '%3E').replace(/`/g, '%60');
+const full = 'javascript:' + encodeURIComponent(code);
+fs.writeFileSync('dist/mini.min.js', code);
+fs.writeFileSync('dist/mini.bookmarklet.txt', light);
+console.log('min', code.length, 'light', light.length, 'full', full.length, 'nonascii', /[^\x20-\x7e]/.test(light));

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よむ ブックマークレット</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a small tool handed over with clear steps
+   IDEA a paper bookmark (shiori) tucked into a newspaper: indigo card, vermilion string
+   PICTURE a phone address bar with "よむ" typed and the starred bookmark suggestion
+   COLOUR white ground, indigo #1d2f6f field, vermilion #e8402a accent, sumi ink
+   TYPE Zen Kaku Gothic New 900 for display + 500 for text
+   LAYOUT title and picture across the top band, copy panel under it, steps in one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1226);--ink:light-dark(#16181f,#e9ecf5);--sub:light-dark(#5a6070,#a3aac0);--ai:light-dark(#1d2f6f,#22346f);--ai-ink:#ffffff;--acc:#e8402a;--line:light-dark(#d9dce6,#2b3354);--panel:light-dark(#f3f5fb,#141a33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:860px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--ai);color:var(--ai-ink);position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;right:max(5vw,16px);top:0;width:6px;height:72%;background:var(--acc);border-radius:0 0 3px 3px}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:center}
+h1{font-size:clamp(40px,7vw,60px);line-height:1.05;letter-spacing:-.02em;margin:0 0 .25em;font-weight:900}
+.lead{margin:0;font-size:17px;color:#dfe4f7;max-width:30em}
+.phone{background:#0f1730;border-radius:22px;padding:14px;box-shadow:0 18px 0 -10px rgba(0,0,0,.25)}
+.bar{display:flex;align-items:center;gap:10px;background:#26304f;border-radius:999px;padding:10px 16px;color:#fff;font-size:17px}
+.bar svg{flex:none}
+.caret{display:inline-block;width:2px;height:1.1em;background:#8ab4f8;vertical-align:-3px;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.sug{margin-top:10px;background:#1a2342;border-radius:14px;overflow:hidden}
+.sug div{display:flex;align-items:center;gap:12px;padding:12px 16px;color:#c9d0e6;font-size:15px;border-top:1px solid #26304f}
+.sug div:first-child{border-top:0}
+.sug .hit{background:#2b3a6e;color:#fff}
+.sug b{font-weight:700}
+.sug small{display:block;color:#9aa6cc;font-size:13px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:15em}
+.tap{margin-left:auto;font-size:13px;background:var(--acc);color:#fff;border-radius:999px;padding:2px 10px;white-space:nowrap}
+@media(max-width:640px){.top .wrap{grid-template-columns:minmax(0,1fr)}.top::after{display:none}}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>よむ</h1>
+      <p class="lead">読みづらい記事ページで呼び出すと、本文だけを抜き出して読みやすく表示します。本文が取れないページでは、画面を覆うバナーやポップアップを消してスクロールできるようにします。</p>
+    </div>
+    <div class="phone" aria-label="使うときの画面のイメージ">
+      <div class="bar">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#c9d0e6" stroke-width="2.2"/><path d="M15 15l5 5" stroke="#c9d0e6" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>よむ<span class="caret"></span></span>
+      </div>
+      <div class="sug">
+        <div class="hit">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" fill="#8ab4f8"/></svg>
+          <span><b>よむ</b><small>javascript:(function(){…</small></span>
+          <span class="tap">ここをタップ</span>
+        </div>
+        <div>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#9aa6cc" stroke-width="2"/><path d="M15 15l5 5" stroke="#9aa6cc" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>よむ - Google 検索</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+.copy{background:var(--panel);border-bottom:1px solid var(--line)}
+.copy .row{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
+.btn{font:inherit;font-size:18px;font-weight:700;min-height:52px;padding:0 26px;border:0;border-radius:12px;background:var(--acc);color:#fff;cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--ai);outline-offset:3px}
+.btn:active{transform:translateY(1px)}
+.status{font-size:15px;color:var(--sub)}
+.status.ok{color:light-dark(#1b7a3d,#7fd6a0);font-weight:700}
+textarea{display:block;width:100%;height:96px;margin-top:14px;font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--sub);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+.size{font-size:14px;color:var(--sub);margin:10px 0 0}
+</style>
+<section class="band copy">
+  <div class="wrap">
+    <div class="row">
+      <button class="btn" id="copyBtn" type="button">コードをコピー</button>
+      <span class="status" id="copyStatus">ボタンを押すと、ブックマークに貼る中身がコピーされます</span>
+    </div>
+    <textarea id="code" readonly aria-label="ブックマークレットのコード">javascript:(function(d){var%20s=d.createElement('script');s.src='https://tkcy3.github.io/yomu/yomu.js%3F'+Date.now();s.onerror=function(){alert('\u3053\u306e\u30b5\u30a4\u30c8\u3067\u306f\u300c\u3088\u3080\u300d\u306e\u672c\u4f53\u3092\u8aad\u307f\u8fbc\u3081\u307e\u305b\u3093\u3067\u3057\u305f\u3002\u300c\u3088\u3080\u8efd\u300d\u3092\u4f7f\u3063\u3066\u304f\u3060\u3055\u3044')};(d.head||d.documentElement).appendChild(s)})(document)</textarea>
+    <p class="size">約437文字の1行です。中身の本体はGitHub（tkcy3.github.io/yomu/）から毎回読み込むので、今後「よむ」を改良しても貼り替えは要りません。以前登録した「よむ」は、URLをこれに貼り替えてください。コピーがうまくいかないときは、上の枠を長押しして「すべて選択」→「コピー」してください。</p>
+  </div>
+</section>
+
+<style>
+.steps h2,.use h2,.more h2{font-size:26px;line-height:1.3;margin:0 0 .7em;font-weight:900}
+ol.s{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.s li{counter-increment:s;position:relative;padding:0 0 1.2em 56px}
+ol.s li::before{content:counter(s);position:absolute;left:0;top:-2px;width:38px;height:38px;border-radius:50%;background:var(--ai);color:#fff;font-weight:900;display:grid;place-items:center;font-size:18px}
+ol.s li b{display:block;font-size:18px}
+.note{border-left:4px solid var(--acc);padding:.2em 0 .2em 1em;margin:0}
+kbd{font:inherit;font-weight:700;border:1px solid var(--line);border-radius:6px;padding:0 .4em;background:var(--panel)}
+</style>
+<section class="band steps">
+  <div class="wrap">
+    <h2>ブックマークに登録する（最初の1回だけ）</h2>
+    <ol class="s">
+      <li><b>上の「コードをコピー」を押す</b>コピーできたら、ボタンの横に「コピーしました」と出ます。</li>
+      <li><b>Chromeで、どのページでもいいのでブックマークする</b>右上の <kbd>︙</kbd> を開き、上段の <kbd>☆</kbd> をタップします。</li>
+      <li><b>そのブックマークを編集する</b>画面下に出る「編集」をタップします。消えてしまったときは <kbd>︙</kbd> →「ブックマーク」で一覧を開き、追加したブックマークの <kbd>︙</kbd> →「編集」です。</li>
+      <li><b>名前を「よむ」、URLをコピーした中身にする</b>名前の欄を「よむ」に書き換えます。URLの欄は中身を全部消してから、長押しで貼り付けます。左上の戻る矢印で保存されます。</li>
+    </ol>
+  </div>
+</section>
+
+<style>
+.use{background:var(--panel)}
+.use .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h3{margin:0 0 .3em;font-size:18px}
+.card p{margin:0;font-size:15px;color:var(--sub)}
+</style>
+<section class="band use">
+  <div class="wrap">
+    <h2>使うとき</h2>
+    <ol class="s">
+      <li><b>読みたい記事を開いたまま、アドレスバーをタップする</b></li>
+      <li><b>「よむ」と入力し、候補に出る ☆ 付きの「よむ」をタップする</b>検索候補ではなく、☆ の付いた行を選びます。<br><b style="display:inline;font-size:inherit;color:var(--acc)">メニューの「ブックマーク」一覧から開いても動きません。</b>必ずアドレスバーから呼び出してください。</li>
+    </ol>
+    <div class="grid">
+      <div class="card"><h3>本文が取れたとき</h3><p>上の「A−」「A＋」で文字の大きさ、「配色」で白・セピア・黒を切り替えます。設定はサイトごとに覚えます。</p></div>
+      <div class="card"><h3>本文が取れなかったとき</h3><p>画面を覆う表示を消してスクロールできるようにし、何件消したかをポップアップで知らせます。</p></div>
+      <div class="card"><h3>複数ページの記事</h3><p>「次のページ」があると、2ページ目以降を自動で読み込んで本文の後ろにつなげます（最大11ページ）。読み込み中は本文の下に表示が出ます。</p></div>
+      <div class="card"><h3>元に戻すとき</h3><p>「原文」ボタンか、末尾の「原文で続きを見る」を押すと、ページを読み込み直して元の表示に戻ります。</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.fix .item{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px;background:var(--bg)}
+.fix h3{margin:0 0 .3em;font-size:18px}
+.fix p{margin:0 0 .6em;font-size:15px}
+.fix .btn{font-size:16px;min-height:46px;padding:0 20px;background:var(--ai)}
+.fix textarea{height:64px}
+.fix .row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+</style>
+<section class="band fix" id="fix">
+  <div class="wrap">
+    <h2 style="font-size:26px;line-height:1.3;margin:0 0 .7em;font-weight:900">うまく動かないとき</h2>
+    <p style="margin:0 0 1em">登録のしかたは上と同じで、名前だけ変えます。</p>
+    <div class="item">
+      <h3>① 動作テスト（名前：「てすと」）</h3>
+      <p>1行だけの小さなブックマークレットです。動くと「よむの動作テストOK」とページ名がポップアップで出ます。</p>
+      <div class="row"><button class="btn" type="button" data-copy="codeTest">テスト用をコピー</button><span class="status" data-status="codeTest"></span></div>
+      <textarea id="codeTest" readonly aria-label="動作テスト用のコード">javascript:alert('%E3%82%88%E3%82%80%E3%81%AE%E5%8B%95%E4%BD%9C%E3%83%86%E3%82%B9%E3%83%88OK%3A%20'%2Bdocument.title)%3Bvoid%200</textarea>
+    </div>
+    <div class="item">
+      <h3>② 予備の軽量版（名前：「よむ軽」）</h3>
+      <p>セキュリティ設定が厳しく、GitHubから本体を読み込めないサイト用です。「よむ」を実行して「本体を読み込めませんでした」と出たら、こちらを使います。中身を丸ごとブックマークに入れているので、機能は少し簡単です。</p>
+      <div class="row"><button class="btn" type="button" data-copy="codeLite">軽量版をコピー</button><span class="status" data-status="codeLite"></span></div>
+      <textarea id="codeLite" readonly aria-label="軽量版のコード">javascript:(()=%3E{const%20t=window,e=document,o='__yomu';if(t[o])return%20location.reload();t[o]=1;const%20r=(t,o)=%3E(o||e).querySelectorAll(t),a=t=%3E(e.querySelector(%60meta[property=%22${t}%22]%60)||{}).content||'',n=(t,e,o)=%3Et.style.setProperty(e,o,'important'),i=(t,e)=%3E{let%20o,a=0;return%20r('p',t).forEach(t=%3E{const%20e=t.textContent.trim().length;if(!(e%3C15))for(let%20r=t.parentNode,n=1;r&amp;&amp;1==r.nodeType&amp;&amp;n%3E.3;r=r.parentNode,n/=2)(r._y=(r._y||0)+e*n)%3Ea&amp;&amp;(a=r._y,o=r)}),a%3Ce%3F0:o},s=i(e,200);if(!s){let%20t=0;const%20o=innerWidth,a=innerHeight;return%20r('body%20*').forEach(e=%3E{const%20r=e.getBoundingClientRect();/fixed|sticky/.test(getComputedStyle(e).position)&amp;&amp;r.width*r.height%3Eo*a*.03&amp;&amp;(n(e,'display','none'),t++)}),[e.documentElement,e.body].forEach(t=%3E{n(t,'overflow','auto'),n(t,'position','static')}),alert('\u672c\u6587\u306a\u3057/'+t)}const%20l=a('og:site_name')||location.hostname,c=(a('og:title')||e.title).split(/\s*[|\uff5c]\s*/)[0],d=new%20Date(a('article:published_time')||NaN),h=t=%3E{const%20e=t.cloneNode(!0);r('script,style,noscript,form,button,input,nav,aside,footer,svg,[aria-hidden=true],[class*=share],[class*=relat],[class*=banner],[class*=pagin],[class^=ad],iframe:not([src*=youtu])',e).forEach(t=%3Et.remove()),r('a[href*=amazon],a[href*=amzn],a[href*=rakuten]',e).forEach(t=%3E{let%20o=t;if(e.contains(t)){for(;o.parentNode!=e&amp;&amp;o.parentNode.textContent.length%3C150;)o=o.parentNode;o.remove()}});let%20o,a=4;[e,...r('*',e)].forEach(t=%3E{const%20e=t.dataset.src||t.dataset.original;e&amp;&amp;'IMG'==t.tagName&amp;&amp;(t.src=e),/^(x|twitter)\.com\//.test('A'==t.tagName&amp;&amp;t.textContent)&amp;&amp;t.remove();for(const%20e%20of['style','class','id'])t.removeAttribute(e);const%20n=r(':scope%3Ediv,:scope%3Eli',t).length;n%3Ea&amp;&amp;(a=n,o=t)}),o&amp;&amp;[...o.children].forEach(t=%3Et.dataset.i=1);const%20n=r('h1,h2',e)[0];return%20n&amp;&amp;c.startsWith(n.textContent.trim())&amp;&amp;n.remove(),e},p=new%20Set,m=(t,e)=%3E{const%20o=r('[data-i]',t);return(o.length%3F[...o]:[...t.children]).forEach(t=%3E{const%20o=t.textContent.trim();o&amp;&amp;(p.has(o)&amp;&amp;!e%3Ft.remove():p.add(o))}),t},f=new%20URL(location.href),y=f.pathname.replace(/\.\w+$/,'').replace(/([_-]|\/)\d{1,2}\/%3F$/,''),u=new%20Set([f.pathname+f.search]),g=(t,e)=%3E{const%20o=t.querySelector('[rel=next]')||[...r('a[href]',t)].find(t=%3E/^\s*(\u6b21\u306e%3F\u30da\u30fc\u30b8|\u6b21\u3078)/.test(t.textContent));if(!o)return;const%20a=new%20URL(o.getAttribute('href'),e),n=a.pathname+a.search;return%20a.host==f.host&amp;&amp;a.pathname.startsWith(y)&amp;&amp;!u.has(n)%3F(u.add(n),a.href):void%200};let%20x={};try{x=JSON.parse(localStorage[o])||{}}catch(t){}let%20b=x.f||18,w=x.t||'';const%20v=e.createElement('y-r'),S=e.createElement('main'),E=e.createElement('nav'),k=()=%3E{v.className=w,v.style.setProperty('--f',b+'px');try{localStorage[o]=JSON.stringify({f:b,t:w})}catch(t){}},C=(t,o,r,a)=%3E{const%20n=e.createElement(t);return%20n.textContent=o,a&amp;&amp;(n.onclick=()=%3E{a(),k()}),r.appendChild(n)},N=()=%3Elocation.reload(),_='button';C(_,'A-',E,()=%3Eb=Math.max(14,b-2)),C(_,'A+',E,()=%3Eb=Math.min(30,b+2)),C(_,'\u8272',E,()=%3Ew=w%3F's'==w%3F'd':'':'s'),C(_,'\u539f\u6587',E,N),C('small',l+(isNaN(d)%3F'':'%20\u30fb%20'+d.toLocaleString()),S),C('h1',c,S),S.appendChild(m(h(s),1));const%20A=C('small','',S);C(_,'\u539f\u6587',S,N),v.append(E,S);let%20M=g(e,location.href);for(let%20t=setTimeout(()=%3E0);t%3E=0;t--)clearTimeout(t),clearInterval(t);r('link[rel~=stylesheet],style').forEach(t=%3Et.remove());const%20T=e.createElement('body');T.append(v),e.body.replaceWith(T);const%20W=new%20CSSStyleSheet;W.replaceSync('html,body{margin:0!important;overflow:auto!important;height:auto!important;position:static!important}y-r{display:block;--f:18px;background:%23fff;color:%23222;font:var(--f)/1.8%20sans-serif;min-height:100vh;overflow-wrap:anywhere}y-r.s{background:%23f4ecd8;color:%23432}y-r.d{background:%23111;color:%23ddd}y-r%20nav{position:sticky;top:0;display:flex;gap:6px;padding:8px;background:inherit}y-r%20button{flex:1;width:100%25;font:15px%20sans-serif;padding:9px%200;border:1px%20solid%20%238886;border-radius:8px;background:0;color:inherit}y-r%20main{max-width:40em;margin:auto;padding:9px%2018px%2060px}y-r%20small{display:block;opacity:.6}y-r%20h1{font-size:1.4em}y-r%20img,y-r%20iframe{max-width:100%25;height:auto}y-r%20table{display:block;overflow-x:auto}y-r%20a{color:%2337d;text-decoration:none}[data-i]{border-top:1px%20solid%20%238886;padding-top:.6em;margin-top:.6em}'),e.adoptedStyleSheets=[W],k(),scrollTo(0,0),(async()=%3E{for(let%20t=2;M&amp;&amp;t%3C12;t++){A.textContent='\u8aad\u8fbc%20'+t+'\u2026';try{const%20t=(new%20DOMParser).parseFromString(await(await%20fetch(M)).text(),'text/html'),o=i(t,9),r=o&amp;&amp;m(h(o));if(!r||!r.textContent.trim())break;S.insertBefore(e.createElement('hr'),A),S.insertBefore(r,A),M=g(t,M)}catch(t){break}}A.textContent=''})()})();</textarea>
+    </div>
+    <p class="note">「てすと」は動くのに「よむ」も「よむ軽」も動かないサイトは、ページの作り替えを受け付けない作りです。そのサイト名を教えてもらえれば調整します。</p>
+  </div>
+</section>
+
+<style>
+.more ul{margin:0;padding-left:1.2em}
+.more li{margin-bottom:.6em}
+</style>
+<section class="band more">
+  <div class="wrap">
+    <h2>知っておくこと</h2>
+    <ul>
+      <li>動くのは、記事を表示中のページだけです。有料記事やログインが必要な部分は、元のページに無いものなので表示されません。</li>
+      <li>本文が取れなかったときの処理では、画面を覆う広告も消えます。自分の画面だけの表示の調整です。</li>
+      <li>セキュリティ設定が厳しい一部のサイトでは、本体を読み込めなかったり、ブックマークレット自体が動かなかったりします。前者は「よむ軽」で読めます。</li>
+      <li>本体は、Mozillaの記事抽出ライブラリ「Readability」(Apache License 2.0) と、段落の多い部分を探す処理を組み合わせ、取りこぼしの少ない方を使います。通信するのは、本体の読み込みと、次のページの読み込みだけです。</li>
+    </ul>
+    <p class="note" style="margin-top:1.2em">PCのChromeでGoogleアカウントの同期を使っている場合は、PCでブックマークを作ってもスマホに同期されます。スマホで貼り付けにくいときはこちらが楽です。</p>
+  </div>
+</section>
+
+<script>
+{
+  const wire = (btn, ta, status, okText) => {
+    const done = () => { status.textContent = okText; status.classList.add('ok'); };
+    const fail = () => { status.textContent = '自動でコピーできませんでした。枠を長押しして「すべて選択」→「コピー」してください'; status.classList.remove('ok'); ta.focus(); ta.select(); };
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(ta.value);
+        done();
+      } catch (e) {
+        try {
+          ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+          if (document.execCommand('copy')) done(); else fail();
+        } catch (e2) { fail(); }
+      }
+    });
+  };
+  wire(document.getElementById('copyBtn'), document.getElementById('code'), document.getElementById('copyStatus'), 'コピーしました。次は手順2へ');
+  for (const b of document.querySelectorAll('[data-copy]')) {
+    const id = b.dataset.copy;
+    wire(b, document.getElementById(id), document.querySelector('[data-status="' + id + '"]'), 'コピーしました');
+  }
+}
+</script>
+</body>
+</html>
