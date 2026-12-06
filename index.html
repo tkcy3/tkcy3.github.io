@@ -2,6 +2,13 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<script>
+/* LINE の中のブラウザではホーム画面に追加できないので、openExternalBrowser=1 を付けて開き直すと LINE が Chrome / Safari で開いてくれる */
+(function(){try{var u=navigator.userAgent,q=location.search;
+  if(/\bLine\//.test(u)&&!/openExternalBrowser=1/.test(q)){location.replace(location.pathname+(q?q+'&':'?')+'openExternalBrowser=1'+location.hash);return;}
+  if(!/\bLine\//.test(u)&&/openExternalBrowser=1/.test(q)&&history.replaceState){var s=q.replace(/[?&]openExternalBrowser=1/,'').replace(/^&/,'?');history.replaceState(null,'',location.pathname+s+location.hash);}
+}catch(e){}})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f1ece3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#2c2925" media="(prefers-color-scheme: dark)">
@@ -183,6 +190,7 @@ button:active{transform:scale(.97)}
 <script>
 (function(){
 var CHANGELOG = [
+  {v:'0.8.3', d:'2026-12-07', items:['💬 LINEで送られたリンクを開くと、LINEの中ではなくChrome・Safariで開くようにしました（LINEの中ではホーム画面に追加できないため）']},
   {v:'0.8.2', d:'2026-12-06', items:['📻 VOLTAのタグを「ゆるビート」にしました']},
   {v:'0.8.1', d:'2026-12-06', items:['🌀 ゲームポータルのアイコンを新しくしました（6本のゲームを、手前に3つ・ゲートの奥に3つ）']},
   {v:'0.8.0', d:'2026-12-06', items:['⚡ VOLTAが遊べるようになりました（装置をつないで電気を届けるパズル。置いた装置が楽器になって曲に加わります）','🌀 ゲームポータルのアイコンにVOLTAを加えました','📝 プレイ記録の送信の同意にVOLTAを加えました（同意していた方には、内容を1回だけ確かめ直していただきます）','📐 ゲームが6本になっても、せまい画面で名前が重ならないようにしました']},
@@ -494,7 +502,7 @@ $('clOv').onclick = function(e){ if (e.target === this) clDone(); };
 refreshVer();
 
 /* ---- tell someone about the portal: the phone's share sheet, or copy the link ---- */
-var SHARE = {title:'ゲームポータル', text:'スマホで遊べるパズルゲーム集です。ホーム画面に追加して遊べます。', url:'https://tkcy3.github.io/'};
+var SHARE = {title:'ゲームポータル', text:'スマホで遊べるパズルゲーム集です。ホーム画面に追加して遊べます。', url:'https://tkcy3.github.io/?openExternalBrowser=1'};
 var toastT = null;
 function toast(msg){ var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove('on'); }, 2600); }
 function copyLink(){
@@ -525,8 +533,10 @@ function a2hIos(sep,pa){var u=navigator.userAgent,pad=/iPad/.test(u)||(navigator
   else{c=[s,h];n='Safariの下の ⬆️ から';}
   return '<div class="a2h"><b>'+c.join('</b>'+sep+'<b>')+'</b></div><p'+pa+'>'+n+'</p>';}
 function ios(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
-function steps(){ return ios() ? a2hIos('›',' class="a2note"')
-                              : '<div class="a2h"><b>⋮</b>›<b>📲 ホーム画面に追加</b></div><p class="a2note">Chromeの右上 ⋮ から</p>'; }
+function inApp(){ var u = navigator.userAgent; return /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger|; wv\)/.test(u); }
+function steps(){ if (ios()) return a2hIos('›',' class="a2note"');
+  if (inApp()) return '<div class="a2h"><b>⋮</b>›<b>🧭 ブラウザで開く</b></div><p class="a2note">アプリの中で開いたページは追加できません。<br>右上の ⋮ などから Chrome で開き直してください</p>';
+  return '<div class="a2h"><b>⋮</b>›<b>📲 ホーム画面に追加</b></div><p class="a2note">Chromeの右上 ⋮ から</p>'; }
 function instDone(){ if (!$('inst').classList.contains('on')) return; $('instGo').style.display = 'none';
   $('instSteps').innerHTML = '<div class="a2h"><b>✅ 追加しました</b></div><p class="a2note">ホーム画面の「' + NAME + '」から開いてください</p>'; $('instSkip').textContent = 'このままブラウザで遊ぶ'; }
 $('instGo').onclick = function(){
