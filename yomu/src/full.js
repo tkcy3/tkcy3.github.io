@@ -94,7 +94,7 @@
     if (r && r.content && rl >= min && rl * 1.5 >= pl) {
       var box = D.createElement('div');
       box.innerHTML = toHTML(r.content);
-      return { el: box, info: r };
+      if (linkRatio(box) < 0.5) return { el: box, info: r };
     }
     if (byP) return { el: byP.cloneNode(true), info: r };
     return null;
@@ -210,6 +210,7 @@
      ['font', '14px/1.6 sans-serif'], ['text-align', 'center']].forEach(function (p) { imp(t, p[0], p[1]); });
     D.documentElement.appendChild(t);
     setTimeout(function () { t.remove(); }, ms || 4000);
+    return t;
   }
 
   // ---------- 表示 ----------
@@ -242,7 +243,8 @@
     'yomu-view [data-yi]{border-top:1px solid var(--line);padding-top:.7em;margin-top:.7em}',
     'yomu-view .y-status{color:var(--sub);font-size:.85em;text-align:center;margin:1.5em 0}',
     'yomu-view .y-status:empty{display:none}',
-    'yomu-view .y-end{margin-top:2em;display:flex}'
+    'yomu-view .y-end{margin-top:2em;display:flex}',
+    'yomu-view .y-more{display:block;text-align:center;font-weight:700;padding:14px;border:2px solid var(--link);border-radius:12px;margin:1.5em 0}'
   ].join('\n');
 
   function el(tag, cls, text) {
@@ -257,12 +259,18 @@
     var found = extract(D, 200);
     // 要約ページなら「続きを読む」の先から本文を取る
     var tu = teaserUrl(D, location.href);
+    var fullFailed = false;
     if (tu) {
-      toast('\u5168\u6587\u3092\u8aad\u307f\u8fbc\u307f\u4e2d\u2026', 1500);
-      try {
-        var tdoc = await fetchDoc(tu), tf = extract(tdoc, 200);
-        if (tf && textLen(tf.el) > (found ? textLen(found.el) : 0)) { found = tf; src = tdoc; srcUrl = tu; }
-      } catch (e) {}
+      var note = toast('\u5168\u6587\u3092\u8aad\u307f\u8fbc\u307f\u4e2d\u2026', 15000);
+      var tf = null;
+      try { var tdoc = await fetchDoc(tu); tf = extract(tdoc, 200); } catch (e) { tf = null; }
+      note.remove();
+      if (tf) { found = tf; src = tdoc; srcUrl = tu; }
+      else {
+        // 全文ページを読み込めなかった: 要約だけでも表示し、末尾に全文ページへのリンクを出す
+        fullFailed = true;
+        if (!found) found = extract(D, 50);
+      }
     }
     if (!found) { declutter(); return; }
 
@@ -317,6 +325,11 @@
     art.appendChild(body);
     var status = el('div', 'y-status', '');
     art.appendChild(status);
+    if (fullFailed) {
+      var more = el('a', 'y-more', '\u5168\u6587\u306e\u30da\u30fc\u30b8\u3092\u958b\u304f \u203a');
+      more.href = tu;
+      art.appendChild(more);
+    }
     var end = el('div', 'y-end');
     var backBtn = el('button', null, '\u539f\u6587\u3067\u7d9a\u304d\u3092\u898b\u308b\uff08\u5e83\u544a\u30fb\u95a2\u9023\u8a18\u4e8b\u3042\u308a\uff09');
     backBtn.type = 'button';
