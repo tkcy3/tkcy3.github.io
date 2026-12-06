@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#f1ece3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#2c2925" media="(prefers-color-scheme: dark)">
 <title>ゲームポータル</title>
-<link rel="manifest" href="manifest.json?v=10">
-<link rel="icon" href="favicon-v7.png">
-<link rel="apple-touch-icon" href="apple-touch-icon-v7.png">
+<link rel="manifest" href="manifest.json?v=11">
+<link rel="icon" href="favicon-v8.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v8.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#f1ece3;--panel:#fbf8f2;--line:#d3cbbd;--fg:#3a332b;--muted:#8a8073;--btn:#b9b0a2;--accent:#d9822b;--num:#d9822b;--numTx:#fff;--ring:#d9822b}
@@ -152,7 +152,7 @@ button:active{transform:scale(.97)}
 
 <!-- add to home screen (browser only) -->
 <div id="inst"><div class="box">
-  <img src="icon-192-v7.png" alt="">
+  <img src="icon-192-v8.png" alt="">
   <h1 id="instTtl"></h1>
   <p class="lead">ホーム画面にアイコンを追加して<br>アプリとして遊びましょう</p>
   <ul class="fx"><li><span>📱</span>フルスクリーンでプレイできます</li><li><span>🎮</span>アイコン1つで全部のゲームが遊べます</li><li><span>✨</span>新しいゲームも自動で増えます</li></ul>
@@ -183,6 +183,7 @@ button:active{transform:scale(.97)}
 <script>
 (function(){
 var CHANGELOG = [
+  {v:'0.8.1', d:'2026-12-06', items:['🌀 ゲームポータルのアイコンを新しくしました（6本のゲームを、手前に3つ・ゲートの奥に3つ）']},
   {v:'0.8.0', d:'2026-12-06', items:['⚡ VOLTAが遊べるようになりました（装置をつないで電気を届けるパズル。置いた装置が楽器になって曲に加わります）','🌀 ゲームポータルのアイコンにVOLTAを加えました','📝 プレイ記録の送信の同意にVOLTAを加えました（同意していた方には、内容を1回だけ確かめ直していただきます）','📐 ゲームが6本になっても、せまい画面で名前が重ならないようにしました']},
   {v:'0.7.7', d:'2026-11-30', items:['📐 縦が短い画面（iPhone SEやブラウザで開いたとき）でも、一覧と「ホーム画面に追加」の画面がスクロールなしで収まるようにしました']},
   {v:'0.7.6', d:'2026-11-30', items:['📲 iPhoneで「ホーム画面に追加」の案内を、開いているブラウザ（Safari・Chromeなど）に合わせて出すようにしました']},
