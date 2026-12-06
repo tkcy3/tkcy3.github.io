@@ -36,17 +36,52 @@
   // ---------- 本文探し ----------
 
   // 段落（p）の文字数を親（全量）と祖父母（半量）に加点し、最も多い要素を本文とみなす
+  // 文字のうちリンクの文字が占める割合（記事一覧・ランキングは高い）
+  function linkRatio(e) {
+    var all = textLen(e) || 1, l = 0;
+    Q('a', e).forEach(function (a) { l += textLen(a); });
+    return l / all;
+  }
+
   function findByParagraphs(doc, min) {
-    var best = null, bs = 0;
+    var score = new Map();
     Q('p', doc).forEach(function (p) {
       var t = p.textContent.trim().length;
-      if (t < 15) return;
+      if (t < 15 || p.closest('a') || linkRatio(p) > 0.5) return;
       for (var e = p.parentNode, w = 1; e && e.nodeType === 1 && w > 0.3; e = e.parentNode, w /= 2) {
-        e.__ys = (e.__ys || 0) + t * w;
-        if (e.__ys > bs) { bs = e.__ys; best = e; }
+        score.set(e, (score.get(e) || 0) + t * w);
       }
     });
-    return bs < min ? null : best;
+    var list = Array.from(score.entries()).sort(function (a, b) { return b[1] - a[1]; });
+    for (var i = 0; i < list.length && list[i][1] >= min; i++) {
+      if (linkRatio(list[i][0]) < 0.5) return list[i][0];
+    }
+    return null;
+  }
+
+  // 要約だけのページの「続きを読む」「記事全文を読む」のリンク（同じサイト・同じ記事のURLに限る）
+  function teaserUrl(doc, base) {
+    var cands = Q('a[href]', doc).filter(function (e) {
+      return /^\s*(\u7d9a\u304d\u3092\u8aad\u3080|\u8a18\u4e8b\u5168\u6587\u3092\u8aad\u3080|\u5168\u6587\u3092\u8aad\u3080|\u5168\u6587\u3092\u8868\u793a|\u5168\u6587\u8868\u793a)/.test(e.textContent);
+    });
+    for (var i = 0; i < cands.length; i++) {
+      var u;
+      try { u = new URL(cands[i].getAttribute('href'), base); } catch (e) { continue; }
+      var key = u.pathname + u.search;
+      if (u.host !== first.host || visited.has(key)) continue;
+      if (u.pathname.indexOf(stem) === 0 || /\u8a18\u4e8b\u5168\u6587/.test(cands[i].textContent)) { visited.add(key); return u.href; }
+    }
+    return null;
+  }
+
+  async function fetchDoc(url) {
+    var res = await fetch(url, { credentials: 'include' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    var doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    var b = doc.createElement('base');
+    b.href = url;
+    (doc.head || doc.documentElement).prepend(b);
+    return doc;
   }
 
   // doc から本文を取り出す。{ el: 本文要素(複製), info: Readabilityの結果 or null }
@@ -167,14 +202,14 @@
             : '\u672c\u6587\u3092\u898b\u3064\u3051\u3089\u308c\u305a\u3001\u6d88\u305b\u308b\u8868\u793a\u3082\u3042\u308a\u307e\u305b\u3093\u3067\u3057\u305f');
   }
 
-  function toast(msg) {
+  function toast(msg, ms) {
     var t = D.createElement('div');
     t.textContent = msg;
     [['position', 'fixed'], ['left', '12px'], ['right', '12px'], ['bottom', '24px'], ['z-index', '2147483647'],
      ['background', 'rgba(0,0,0,.85)'], ['color', '#fff'], ['padding', '12px 16px'], ['border-radius', '12px'],
      ['font', '14px/1.6 sans-serif'], ['text-align', 'center']].forEach(function (p) { imp(t, p[0], p[1]); });
     D.documentElement.appendChild(t);
-    setTimeout(function () { t.remove(); }, 4000);
+    setTimeout(function () { t.remove(); }, ms || 4000);
   }
 
   // ---------- 表示 ----------
@@ -217,8 +252,18 @@
     return e;
   }
 
-  function run() {
+  async function run() {
+    var src = D, srcUrl = location.href;
     var found = extract(D, 200);
+    // 要約ページなら「続きを読む」の先から本文を取る
+    var tu = teaserUrl(D, location.href);
+    if (tu) {
+      toast('\u5168\u6587\u3092\u8aad\u307f\u8fbc\u307f\u4e2d\u2026', 1500);
+      try {
+        var tdoc = await fetchDoc(tu), tf = extract(tdoc, 200);
+        if (tf && textLen(tf.el) > (found ? textLen(found.el) : 0)) { found = tf; src = tdoc; srcUrl = tu; }
+      } catch (e) {}
+    }
     if (!found) { declutter(); return; }
 
     var info = found.info || {};
@@ -281,7 +326,7 @@
     root.appendChild(bar);
     root.appendChild(art);
 
-    var url = nextUrl(D, location.href);
+    var url = nextUrl(src, srcUrl);
 
     // ページ側の動きを止めて差し替え
     try { for (var i = setTimeout(function () {}, 0); i >= 0; i--) { clearTimeout(i); clearInterval(i); } } catch (e) {}
@@ -314,12 +359,7 @@
       for (var n = 2; url && n <= MAX_PAGES; n++) {
         status.textContent = n + '\u30da\u30fc\u30b8\u76ee\u3092\u8aad\u307f\u8fbc\u307f\u4e2d\u2026';
         try {
-          var res = await fetch(url, { credentials: 'include' });
-          if (!res.ok) break;
-          var doc = new DOMParser().parseFromString(await res.text(), 'text/html');
-          var base = doc.createElement('base');
-          base.href = url;
-          (doc.head || doc.documentElement).prepend(base);
+          var doc = await fetchDoc(url);
           var got = extract(doc, 30);
           if (!got) break;
           var part = dedupe(clean(got.el, title), false);
@@ -333,5 +373,5 @@
     })();
   }
 
-  try { run(); } catch (e) { toast('\u3088\u3080: ' + (e && e.message || e)); }
+  run().catch(function (e) { toast('\u3088\u3080: ' + (e && e.message || e)); });
 })();
