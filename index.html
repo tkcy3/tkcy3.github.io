@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#f1ece3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#2c2925" media="(prefers-color-scheme: dark)">
 <title>ゲームポータル</title>
-<link rel="manifest" href="manifest.json?v=9">
-<link rel="icon" href="favicon-v6.png">
-<link rel="apple-touch-icon" href="apple-touch-icon-v6.png">
+<link rel="manifest" href="manifest.json?v=10">
+<link rel="icon" href="favicon-v7.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v7.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#f1ece3;--panel:#fbf8f2;--line:#d3cbbd;--fg:#3a332b;--muted:#8a8073;--btn:#b9b0a2;--accent:#d9822b;--num:#d9822b;--numTx:#fff;--ring:#d9822b}
@@ -98,7 +98,7 @@ button:active{transform:scale(.97)}
 .fx li{display:flex;align-items:center;gap:12px;font-size:16px;line-height:1.5;padding:6px 0}.fx span{font-size:22px;width:28px;text-align:center}
 .a2h{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 4px;font-size:16px}.a2h b{padding:6px 10px;border:1.5px solid var(--btn);border-radius:10px;background:var(--panel)}
 .a2note{margin:0;font-size:14px;color:var(--muted)}
-@media (max-width:400px){.head h1{letter-spacing:0;font-size:20px}}
+@media (max-width:400px){.head h1{letter-spacing:0;font-size:20px}.head h1 i{width:8px;height:8px;margin-right:2px}}
 /* short screens (iPhone SE, phones in the browser with the address bar): shrink so everything fits without scrolling */
 .stage{min-height:0}
 #inst{overflow-y:auto}#inst .box{margin:auto}
@@ -152,7 +152,7 @@ button:active{transform:scale(.97)}
 
 <!-- add to home screen (browser only) -->
 <div id="inst"><div class="box">
-  <img src="icon-192-v6.png" alt="">
+  <img src="icon-192-v7.png" alt="">
   <h1 id="instTtl"></h1>
   <p class="lead">ホーム画面にアイコンを追加して<br>アプリとして遊びましょう</p>
   <ul class="fx"><li><span>📱</span>フルスクリーンでプレイできます</li><li><span>🎮</span>アイコン1つで全部のゲームが遊べます</li><li><span>✨</span>新しいゲームも自動で増えます</li></ul>
@@ -183,6 +183,7 @@ button:active{transform:scale(.97)}
 <script>
 (function(){
 var CHANGELOG = [
+  {v:'0.8.0', d:'2026-12-06', items:['⚡ VOLTAが遊べるようになりました（装置をつないで電気を届けるパズル。置いた装置が楽器になって曲に加わります）','🌀 ゲームポータルのアイコンにVOLTAを加えました','📝 プレイ記録の送信の同意にVOLTAを加えました（同意していた方には、内容を1回だけ確かめ直していただきます）','📐 ゲームが6本になっても、せまい画面で名前が重ならないようにしました']},
   {v:'0.7.7', d:'2026-11-30', items:['📐 縦が短い画面（iPhone SEやブラウザで開いたとき）でも、一覧と「ホーム画面に追加」の画面がスクロールなしで収まるようにしました']},
   {v:'0.7.6', d:'2026-11-30', items:['📲 iPhoneで「ホーム画面に追加」の案内を、開いているブラウザ（Safari・Chromeなど）に合わせて出すようにしました']},
   {v:'0.7.5', d:'2026-11-30', items:['🌀 ゲームポータルのアイコンを新しくしました（ゲートの奥から、たわーばとるとPHOTONも出てくるように）']},
@@ -221,7 +222,9 @@ var GAMES = [
   {id:'tower-battle', name:'たわーばとる', desc:'なんでも積みあげて、ほのぼのバトル', tags:['🧱 積みあげる','🌤️ ほのぼの'], url:'/tower-battle/', icon:'/tower-battle/icon-192.png?v=2',
    lb:'#cfeaf6', sb:'#dff0f8', st:'#3b4a54', light:1, pb:'#ef8a6f', pd:'#b9543a', pat:'radial-gradient(circle,rgba(255,255,255,.85) 2.5px,transparent 3.5px)'},
   {id:'photon', name:'PHOTON', desc:'動いたぶんだけ、宇宙が進む', tags:['⏳ 時を止めてよける','🌌 じっくり'], url:'/photon/', icon:'/photon/icon-192-v4.png',
-   lb:'#070b26', sb:'#0d1440', st:'#e6ecff', pb:'#5b7cfa', pd:'#3d56b8', pat:'radial-gradient(circle,rgba(160,190,255,.55) 1.2px,transparent 2px)'}
+   lb:'#070b26', sb:'#0d1440', st:'#e6ecff', pb:'#5b7cfa', pd:'#3d56b8', pat:'radial-gradient(circle,rgba(160,190,255,.55) 1.2px,transparent 2px)'},
+  {id:'volta', name:'VOLTA', desc:'装置をつないで、電気を届ける', tags:['⚡ 電気をつなぐ','🎛️ ノリノリ'], url:'/volta/', icon:'/volta/icon-192.png',
+   lb:'#25282d', sb:'#2e3238', st:'#e8e6e1', pb:'#d9a23a', pd:'#9c6f1f', pat:'linear-gradient(rgba(242,193,78,.16) 2px,transparent 2px),linear-gradient(90deg,rgba(242,193,78,.16) 2px,transparent 2px)'}
 ];
 var $ = function(id){ return document.getElementById(id); };
 try { sessionStorage.setItem('tkcy3_portal', '1'); } catch(e) {}   // games opened from here skip their own install screen
@@ -238,13 +241,14 @@ function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if
    - 電波がないときの記録はスマホにためておき（tkcy3_q、最大200件）、つながったら送る。
      遊んだ時刻は qt に入る（フォームの受信時刻は「送れた時刻」になるため）。同意をやめた人の、ためていた記録は捨てる */
 var TKCS = (function(){
-  var KEY = 'tkcy3_consent_v1', SHARE = 'tkcy3_share', CS_VER = 4;
+  var KEY = 'tkcy3_consent_v1', SHARE = 'tkcy3_share', CS_VER = 5;
   var ITEMS = [
     ['Dungeon Chain', '冒険の記録（職業・到達した階・ターン数・レベル・倒した数・最長チェーン・覚えたスキルや強化・倒された相手 など）'],
     ['KROPKI', '問題をクリアしたときの記録（サイズ・難しさ・問題番号・タイム・チェックの回数）'],
     ['LAPIS', 'ゲームが終わったときの記録（点数・いちばん大きい星・手数・最大連鎖・選んだ加護・KEEPとワームホールを使った回数・プレイ時間）'],
     ['たわーばとる', 'ゲームが終わったときの記録（遊び方・お題・画像のさがし先・積んだ数・とどいた高さ・勝ち負け・まわした回数・プレイ時間）'],
     ['PHOTON', 'ゲームが終わったときの記録（点数・到達した深さ・倒した数・かすった回数・最高の準位・被弾の回数・プレイ時間）'],
+    ['VOLTA', '面をクリアしたときの記録（面の番号・はじめてのクリアか・電気を流した回数・戻した回数・かかった時間・選んでいた曲と音色・TEMPO）'],
     ['ゲームポータル', 'どのゲームを開いたか']
   ];
   function lsGet(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
@@ -406,8 +410,9 @@ GAMES.forEach(function(g, i){
 });
 function fitNames(){
   [].forEach.call(document.querySelectorAll('.tile small'), function(el){
-    var f = 12.5; el.style.fontSize = f + 'px';
-    while (el.scrollWidth > el.clientWidth + 0.5 && f > 9.5){ f -= 0.5; el.style.fontSize = f + 'px'; }
+    var f = 12.5; el.style.fontSize = f + 'px'; el.style.wordBreak = '';
+    while (el.scrollWidth > el.clientWidth + 0.5 && f > 9){ f -= 0.5; el.style.fontSize = f + 'px'; }
+    if (el.scrollWidth > el.clientWidth + 0.5) el.style.wordBreak = 'break-all';   // それでも入らない名前(せまい画面のたわーばとる)は2行に
   });
 }
 fitNames(); addEventListener('resize', fitNames); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNames);
