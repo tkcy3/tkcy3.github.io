@@ -3,6 +3,47 @@
 <head>
 <meta charset="utf-8">
 <script>
+/*EMO-BEGIN Androidと同じ絵文字の絵（全ゲーム共通の作り 2026-12-26）。
+  Noto Emoji（Google・Apache License 2.0）の絵を emo/ に置き、Android以外（iPhone・パソコン）では画面の絵文字をその絵に置きかえる。
+  画面の文字（HTML）は見張り役（MutationObserver）が絵文字を <img class="emo"> に置きかえる。キャンバスに描く絵文字は EMO.fill で絵を貼る。
+  絵がまだ読めていないときや、置いていない絵文字は、これまでどおり端末の絵文字のまま。localStorage の tkcy3_emo に '1'/'0' で強制できる */
+var EMO = (function(){
+  var KEYS = new Set(["1f0cf", "1f300", "1f30c", "1f319", "1f324", "1f3ae", "1f3f7", "1f408_200d_2b1b", "1f4ac", "1f4cb", "1f4d0", "1f4dd", "1f4e4", "1f4f1", "1f4f2", "1f4f6", "1f4fb", "1f500", "1f517", "1f522", "1f524", "1f532", "1f5bc", "1f9ed", "1f9f1", "1fa90", "23f3", "25b6", "2694", "2699", "26a1", "2705", "2728"]), LS = 'tkcy3_emo', NS = 'http://www.w3.org/1999/xhtml';
+  var ON = (function(){ try { var v = localStorage.getItem(LS); if (v) return v === '1'; } catch(e) {} if (navigator.webdriver) return false; return !/Android/i.test(navigator.userAgent); })();
+  var RE = /\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu, TEST = /\p{Extended_Pictographic}/u, IMG = new Map();
+  function key(ch){ return Array.from(ch).filter(function(c){ return c !== '\uFE0F'; }).map(function(c){ return c.codePointAt(0).toString(16); }).join('_'); }
+  function img(ch){ if (!ON) return null; var k = key(ch); if (!KEYS.has(k)) return null; var im = IMG.get(k); if (!im) { im = new Image(); im.src = 'emo/' + k + '.svg'; IMG.set(k, im); } return im.complete && im.naturalWidth ? im : null; }
+  function text(n){
+    var p = n.parentNode; if (!p || p.namespaceURI !== NS || /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|TITLE|NOSCRIPT)$/.test(p.nodeName) || p.isContentEditable || !TEST.test(n.data)) return;
+    var t = n.data, frag = document.createDocumentFragment(), last = 0, hit = 0;
+    t.replace(RE, function(m, off){ var k = key(m); if (!KEYS.has(k)) return m; if (off > last) frag.append(t.slice(last, off));
+      var im = document.createElement('img'); im.className = 'emo'; im.alt = m; im.draggable = false; im.onerror = function(){ im.replaceWith(m); }; im.src = 'emo/' + k + '.svg'; frag.append(im); last = off + m.length; hit = 1; return m; });
+    if (!hit) return; if (last < t.length) frag.append(t.slice(last)); n.replaceWith(frag);
+  }
+  function dom(root){
+    if (root.nodeType === 3) { text(root); return; }
+    if (root.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA)$/.test(root.nodeName)) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = []; while (w.nextNode()) if (TEST.test(w.currentNode.data)) L.push(w.currentNode); L.forEach(text);
+  }
+  /* キャンバス：絵文字まじりの文字を描く（fillText の代わり。絵文字のところは絵を貼る） */
+  function fill(g, txt, x, y){
+    txt = String(txt); if (!ON || !TEST.test(txt)) { g.fillText(txt, x, y); return; }
+    var parts = [], last = 0; txt.replace(RE, function(m, off){ if (off > last) parts.push([0, txt.slice(last, off)]); parts.push([1, m]); last = off + m.length; return m; }); if (last < txt.length) parts.push([0, txt.slice(last)]);
+    var mf = /(\d+(?:\.\d+)?)px/.exec(g.font), F = mf ? +mf[1] : 16, W = parts.map(function(p){ return g.measureText(p[1]).width; }), tot = W.reduce(function(a, b){ return a + b; }, 0), al = g.textAlign;
+    var cx = al === 'center' ? x - tot / 2 : (al === 'right' || al === 'end') ? x - tot : x; g.textAlign = 'left';
+    var mm = g.measureText('M'), cy = y + ((mm.actualBoundingBoxDescent || 0) - (mm.actualBoundingBoxAscent || F * .7)) / 2;
+    parts.forEach(function(p, i){ if (p[0] === 0) g.fillText(p[1], cx, y); else { var im = img(p[1]); if (im) { var S = F * 1.12; g.drawImage(im, cx + W[i] / 2 - S / 2, cy - S / 2, S, S); } else g.fillText(p[1], cx, y); } cx += W[i]; });
+    g.textAlign = al;
+  }
+  if (ON) {
+    var go = function(){ dom(document.body); new MutationObserver(function(ms){ ms.forEach(function(m){ if (m.type === 'characterData') text(m.target); else m.addedNodes.forEach(dom); }); }).observe(document.body, {childList:true, subtree:true, characterData:true}); };
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : setTimeout(go, 0);
+  }
+  return {on:ON, img:img, fill:fill};
+})();
+/*EMO-END*/
+</script>
+<script>
 /* LINE の中のブラウザではホーム画面に追加できないので、openExternalBrowser=1 を付けて開き直すと LINE が Chrome / Safari で開いてくれる */
 (function(){try{var u=navigator.userAgent,q=location.search;
   if(/\bLine\//.test(u)&&!/openExternalBrowser=1/.test(q)){location.replace(location.pathname+(q?q+'&':'?')+'openExternalBrowser=1'+location.hash);return;}
@@ -145,6 +186,7 @@ button:active{transform:scale(.97)}
   .fx{margin-bottom:12px}.fx li{font-size:14px;padding:2px 0}
   .pri{height:50px}
 }
+img.emo{height:1.18em;width:1.18em;vertical-align:-.22em;display:inline-block;pointer-events:none;-webkit-user-drag:none}
 </style>
 </head>
 <body>
@@ -190,6 +232,7 @@ button:active{transform:scale(.97)}
 <script>
 (function(){
 var CHANGELOG = [
+  {v:'0.8.7', d:'2026-12-26', items:['📱 iPhone・パソコンでも、絵文字をAndroidと同じ絵で表示するようにしました']},
   {v:'0.8.6', d:'2026-12-26', items:['📝 プレイ記録の送信の説明を短くまとめ、送らないものをいちばん上に書きました。これからは、細かい項目が変わっても聞き直しません（同意していた方には、今回だけもう一度確認します）']},
   {v:'0.8.5', d:'2026-12-26', items:['📝 プレイ記録の送信の確認画面で、説明が選択肢に見えないように、ふつうの文章に直しました（送る内容は変わりません）']},
   {v:'0.8.4', d:'2026-12-26', items:['📲 iPhone・iPadの「ホーム画面に追加」の案内を、番号つきの手順に作り直しました（最新のiOS 27のボタンの場所に合わせ、押しても反応しないボタンは出さないように）','📝 プレイ記録の送信の説明を短くまとめ、くわしい内容は「くわしく見る」で読めるようにしました（送る内容は変わりません）']},
