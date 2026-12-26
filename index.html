@@ -44,6 +44,51 @@ var EMO = (function(){
 /*EMO-END*/
 </script>
 <script>
+/*TKL-BEGIN*/
+/* ===== 表示する言語（全ゲーム共通。どのゲームにも同じものを入れる） =====
+   - 端末の言語（navigator.languages）を前から見て、最初に見つかった対応言語。どれもなければ英語
+   - 設定で変えたときだけ tkcy3_lang に覚える（全ゲームで共通）。変えたらページを開き直す
+   - 日本語の文がそのまま鍵。TKL.t('クリア {0} 回', n) のように書き、{0}{1}… に数字などを差し込む
+   - 同じ日本語で訳し分けたいときは「戻る##undo」のように ## のうしろに印を付ける（画面には出ない）
+   - 画面に直接書いた文（HTML）は TKL.dom(要素) がまとめて置きかえる。訳し分けは data-t="戻る##undo"
+   - TKL.home：自分の公開ページ（github.io）で開いているか。itch.io などでは一覧へ戻る・インストール・記録の送信を出さない */
+var TKL = (function(){
+  var KEY = 'tkcy3_lang', ALL = ['ja', 'en'], D = {};
+  function pref(){ try { var v = localStorage.getItem(KEY); return ALL.indexOf(v) >= 0 ? v : 'auto'; } catch(e) { return 'auto'; } }
+  function pick(){
+    var p = pref(), a = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+    if (p !== 'auto') return p;
+    for (var i = 0; i < a.length; i++) { var c = String(a[i]).toLowerCase().split('-')[0]; if (ALL.indexOf(c) >= 0) return c; }
+    return 'en';
+  }
+  var lang = pick(); document.documentElement.lang = lang;
+  function add(l, o){ var d = D[l] || (D[l] = {}); for (var k in o) d[k] = o[k]; }
+  function t(s){
+    var a = arguments, r = lang === 'ja' ? s : D[lang] && D[lang][s];
+    if (r === undefined) { r = s; try { console.warn('TKL: 訳がありません', s); } catch(e) {} }
+    return r.replace(/##\w+$/, '').replace(/\{(\d)\}/g, function(m, i){ var v = a[+i + 1]; return v === undefined ? m : v; });
+  }
+  var JA = /[ぁ-んァ-ヶ一-龠]/;
+  function dom(root){
+    if (lang === 'ja') return;
+    var w = document.createTreeWalker(root, 4), n, l = [];
+    while ((n = w.nextNode())) l.push(n);
+    l.forEach(function(x){
+      var p = x.parentNode; if (/^(SCRIPT|STYLE)$/.test(p.nodeName) || p.hasAttribute('lang') || !JA.test(x.data)) return;
+      var s = x.data.trim(); x.data = x.data.replace(s, function(){ return t(p.getAttribute('data-t') || s); });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[aria-label],[alt],[title],[placeholder]'), function(e){
+      ['aria-label', 'alt', 'title', 'placeholder'].forEach(function(k){ var v = e.getAttribute(k); if (v && JA.test(v)) e.setAttribute(k, t(v)); });
+    });
+  }
+  function set(v){ try { if (ALL.indexOf(v) >= 0) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); sessionStorage.setItem('tkcy3_langsw', '1'); } catch(e) {} location.reload(); }
+  /* 言語を変えて開き直した直後か（そのときはインストールの案内を出し直さない）。1回読むと消える */
+  function switched(){ try { var v = sessionStorage.getItem('tkcy3_langsw'); sessionStorage.removeItem('tkcy3_langsw'); return !!v; } catch(e) { return false; } }
+  return {lang:lang, pref:pref, set:set, switched:switched, add:add, t:t, dom:dom, home:/(^|\.)github\.io$/.test(location.hostname)};
+})();
+/*TKL-END*/
+</script>
+<script>
 /* LINE の中のブラウザではホーム画面に追加できないので、openExternalBrowser=1 を付けて開き直すと LINE が Chrome / Safari で開いてくれる */
 (function(){try{var u=navigator.userAgent,q=location.search;
   if(/\bLine\//.test(u)&&!/openExternalBrowser=1/.test(q)){location.replace(location.pathname+(q?q+'&':'?')+'openExternalBrowser=1'+location.hash);return;}
@@ -134,6 +179,8 @@ button:active{transform:scale(.97)}
 .pri:disabled{opacity:.35}
 .plain{display:block;margin:10px auto 0;background:none;border:0;color:var(--muted);font-size:16px;text-decoration:underline;padding:10px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;border-bottom:1px solid var(--line);font-size:17px}
+#langSeg button{min-width:0;padding:0 8px;white-space:nowrap}
+@media (max-width:340px){#langSeg{gap:4px}#langSeg button{padding:0 5px}}
 .seg{display:flex;gap:6px}.seg button{min-width:64px;height:42px;font-size:15px}.seg button.on{background:var(--num);border-color:var(--num);color:var(--numTx)}
 /* first screen: add to home */
 #inst{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px 20px}
@@ -222,6 +269,7 @@ img.emo{height:1.18em;width:1.18em;vertical-align:-.22em;display:inline-block;po
 <!-- settings -->
 <div class="ov" id="setOv"><div class="sheet">
   <h2>⚙ 設定</h2>
+  <div class="row">🌐 言語<div class="seg" id="langSeg"><button data-v="auto">自動</button><button data-v="ja" lang="ja">日本語</button><button data-v="en">English</button></div></div>
   <div class="row">プレイ記録を送る<div class="seg" id="shareSeg"><button data-v="1">ON</button><button data-v="0">OFF</button></div></div>
   <div class="row"><button class="plain" id="csInfo" style="margin:0;padding:6px 0">送信内容について ›</button></div>
   <button class="rowBtn" id="shareRow"><span>📤 ゲームポータルを教える</span><span class="rs">›</span></button>
@@ -231,7 +279,70 @@ img.emo{height:1.18em;width:1.18em;vertical-align:-.22em;display:inline-block;po
 
 <script>
 (function(){
+var T = TKL.t;
+/* 英語の文。日本語を直したら、同じ更新でここも直す（鍵が日本語の文なので、直し忘れると訳なしになり、tools/i18n-check.mjs で見つかる） */
+TKL.add('en', {
+  'ゲームポータル': 'Game Portal',
+  /* --- ゲーム --- */
+  'タイルをつないで、地下深くへ': 'Chain tiles and dive deep underground',
+  '🔗 一筆でつなぐ': '🔗 Chain in one stroke',
+  '⚔️ 冒険': '⚔️ Adventure',
+  '白丸・黒丸をヒントに、数字を埋める': 'Fill in numbers using the white and black dots',
+  '🔢 数字を埋める': '🔢 Number puzzle',
+  '🐈‍⬛ のんびり': '🐈‍⬛ Relaxed',
+  '星を合わせて、銀河まで育てる': 'Merge stars and grow them into a galaxy',
+  '🪐 合体させる': '🪐 Merge',
+  '🌙 チル': '🌙 Chill',
+  'たわーばとる': 'Tower Battle',
+  'なんでも積みあげて、ほのぼのバトル': 'Stack anything in a cozy little battle',
+  '🧱 積みあげる': '🧱 Stacking',
+  '🌤️ ほのぼの': '🌤️ Cozy',
+  '動いたぶんだけ、宇宙が進む': 'Time moves only when you move',
+  '⏳ 時を止めてよける': '⏳ Stop time and dodge',
+  '🌌 じっくり': '🌌 Take your time',
+  '装置をつないで、電気を届ける': 'Link devices to get the power through',
+  '⚡ 電気をつなぐ': '⚡ Wire it up',
+  '📻 ゆるビート': '📻 Lo-fi beats',
+  '準備中': 'Coming soon',
+  '日本語のみ': 'Japanese only',
+  'もうすぐ遊べます': 'Coming soon',
+  '▶ あそぶ': '▶ Play',
+  'v{0} ・ 更新内容を見る': 'v{0} ・ What’s new',
+  /* --- 教える --- */
+  'ゲームポータルを教える': 'Share Game Portal',
+  '📤 ゲームポータルを教える': '📤 Share Game Portal',
+  'スマホで遊べるパズルゲーム集です。ホーム画面に追加して遊べます。': 'A collection of puzzle games for your phone. Add it to your home screen to play.',
+  '🔗 リンクをコピーしました': '🔗 Link copied',
+  /* --- ホーム画面に追加 --- */
+  'ホーム画面にアイコンを追加して': 'Add the icon to your home screen',
+  'アプリとして遊びましょう': 'and play it like an app',
+  'フルスクリーンでプレイできます': 'Play in full screen',
+  'アイコン1つで全部のゲームが遊べます': 'One icon for every game',
+  '新しいゲームも自動で増えます': 'New games show up automatically',
+  '📲 ホーム画面に追加': '📲 Add to Home Screen',
+  '今はブラウザで遊ぶ': 'Play in the browser for now',
+  'このままブラウザで遊ぶ': 'Keep playing in the browser',
+  '🧭 ブラウザで開く': '🧭 Open in browser',
+  'アプリの中で開いたページは追加できません。': 'You can’t add it from inside this app.',
+  '右上の ⋮ などから Chrome で開き直してください': 'Use ⋮ at the top right (or similar) to open it in Chrome',
+  'Chromeの右上 ⋮ から': 'From ⋮ at the top right in Chrome',
+  '✅ 追加しました': '✅ Added',
+  'ホーム画面の「{0}」から開いてください': 'Open it from “{0}” on your home screen',
+  /* --- 設定・更新内容 --- */
+  '設定': 'Settings',
+  '⚙ 設定': '⚙ Settings',
+  '🌐 言語': '🌐 Language',
+  '自動': 'Auto',
+  'プレイ記録を送る': 'Send play data',
+  '送信内容について ›': 'About play data ›',
+  '📋 更新内容': '📋 What’s new',
+  '戻る': 'Back',
+  '閉じる': 'Close'
+});
+TKL.dom(document.body);   // 画面に直接書いた文（HTML）を英語などに置きかえる
 var CHANGELOG = [
+  {v:'0.9.0', d:'2026-12-26', items:['🌐 英語でも表示できるようになりました。スマホの言語に合わせて日本語か英語で表示します（設定の「言語」で変えることもできます）'],
+    en:['🌐 Game Portal is now in English! It follows your device’s language, and you can change it under Language in Settings. Games marked “Japanese only” are still being translated']},
   {v:'0.8.7', d:'2026-12-26', items:['📱 iPhone・パソコンでも、絵文字をAndroidと同じ絵で表示するようにしました']},
   {v:'0.8.6', d:'2026-12-26', items:['📝 プレイ記録の送信の説明を短くまとめ、送らないものをいちばん上に書きました。これからは、細かい項目が変わっても聞き直しません（同意していた方には、今回だけもう一度確認します）']},
   {v:'0.8.5', d:'2026-12-26', items:['📝 プレイ記録の送信の確認画面で、説明が選択肢に見えないように、ふつうの文章に直しました（送る内容は変わりません）']},
@@ -266,20 +377,20 @@ var CHANGELOG = [
   {v:'0.1.0', d:'2026-11-22', items:['🎮 ゲームの一覧ができました。アイコン1つで全部のゲームが遊べます','📝 データ送信の同意は、ここで1回答えれば全部のゲームに共通になります']}
 ];
 var VERSION = CHANGELOG[0].v;
-var NAME = 'ゲームポータル';   // the list's name (title, install screen)
+var NAME = T('ゲームポータル');   // the list's name (title, install screen)
 /* ---- the games ---- */
 var GAMES = [
-  {id:'dungeon-chain', name:'Dungeon Chain', desc:'タイルをつないで、地下深くへ', tags:['🔗 一筆でつなぐ','⚔️ 冒険'], url:'/dungeon-chain/', icon:'/dungeon-chain/icon-192.png',
+  {id:'dungeon-chain', name:'Dungeon Chain', desc:T('タイルをつないで、地下深くへ'), tags:[T('🔗 一筆でつなぐ'),T('⚔️ 冒険')], en:1, url:'/dungeon-chain/', icon:'/dungeon-chain/icon-192.png',
    lb:'#2a2119', sb:'#3a2c22', st:'#f6ead2', pb:'#d9a23a', pd:'#9c6f1f', pat:'linear-gradient(45deg,#f0c766 2px,transparent 2px),linear-gradient(-45deg,#f0c766 2px,transparent 2px)'},
-  {id:'kropki', name:'KROPKI', desc:'白丸・黒丸をヒントに、数字を埋める', tags:['🔢 数字を埋める','🐈‍⬛ のんびり'], url:'/kropki/', icon:'/kropki/icon-192.png',
+  {id:'kropki', name:'KROPKI', desc:T('白丸・黒丸をヒントに、数字を埋める'), tags:[T('🔢 数字を埋める'),T('🐈‍⬛ のんびり')], en:1, url:'/kropki/', icon:'/kropki/icon-192.png',
    lb:'#f3efe4', sb:'#efe6d2', st:'#3a332b', light:1, pb:'#56647a', pd:'#3e495a', pat:'radial-gradient(circle at 25% 25%,#2d2c2a 5px,transparent 6px),radial-gradient(circle at 75% 75%,transparent 4px,#2d2c2a 5px,#2d2c2a 7px,transparent 8px)'},
-  {id:'lapis', name:'LAPIS', desc:'星を合わせて、銀河まで育てる', tags:['🪐 合体させる','🌙 チル'], url:'/lapis/', icon:'/lapis/icon-192.png',
+  {id:'lapis', name:'LAPIS', desc:T('星を合わせて、銀河まで育てる'), tags:[T('🪐 合体させる'),T('🌙 チル')], url:'/lapis/', icon:'/lapis/icon-192.png',
    lb:'#141d52', sb:'#1a2566', st:'#eef3ff', pb:'#2f6fd6', pd:'#234f9e', pat:'radial-gradient(circle,rgba(201,210,240,.55) 1.2px,transparent 2px)'},
-  {id:'tower-battle', name:'たわーばとる', desc:'なんでも積みあげて、ほのぼのバトル', tags:['🧱 積みあげる','🌤️ ほのぼの'], url:'/tower-battle/', icon:'/tower-battle/icon-192.png?v=2',
+  {id:'tower-battle', name:T('たわーばとる'), desc:T('なんでも積みあげて、ほのぼのバトル'), tags:[T('🧱 積みあげる'),T('🌤️ ほのぼの')], url:'/tower-battle/', icon:'/tower-battle/icon-192.png?v=2',
    lb:'#cfeaf6', sb:'#dff0f8', st:'#3b4a54', light:1, pb:'#ef8a6f', pd:'#b9543a', pat:'radial-gradient(circle,rgba(255,255,255,.85) 2.5px,transparent 3.5px)'},
-  {id:'photon', name:'PHOTON', desc:'動いたぶんだけ、宇宙が進む', tags:['⏳ 時を止めてよける','🌌 じっくり'], url:'/photon/', icon:'/photon/icon-192-v4.png',
+  {id:'photon', name:'PHOTON', desc:T('動いたぶんだけ、宇宙が進む'), tags:[T('⏳ 時を止めてよける'),T('🌌 じっくり')], url:'/photon/', icon:'/photon/icon-192-v4.png',
    lb:'#070b26', sb:'#0d1440', st:'#e6ecff', pb:'#5b7cfa', pd:'#3d56b8', pat:'radial-gradient(circle,rgba(160,190,255,.55) 1.2px,transparent 2px)'},
-  {id:'volta', name:'VOLTA', desc:'装置をつないで、電気を届ける', tags:['⚡ 電気をつなぐ','📻 ゆるビート'], url:'/volta/', icon:'/volta/icon-192.png',
+  {id:'volta', name:'VOLTA', desc:T('装置をつないで、電気を届ける'), tags:[T('⚡ 電気をつなぐ'),T('📻 ゆるビート')], url:'/volta/', icon:'/volta/icon-192.png',
    lb:'#25282d', sb:'#2e3238', st:'#e8e6e1', pb:'#d9a23a', pd:'#9c6f1f', pat:'linear-gradient(rgba(242,193,78,.16) 2px,transparent 2px),linear-gradient(90deg,rgba(242,193,78,.16) 2px,transparent 2px)'}
 ];
 var $ = function(id){ return document.getElementById(id); };
@@ -298,13 +409,14 @@ function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if
      遊んだ時刻は qt に入る（フォームの受信時刻は「送れた時刻」になるため）。同意をやめた人の、ためていた記録は捨てる */
 var TKCS = (function(){
   var KEY = 'tkcy3_consent_v1', SHARE = 'tkcy3_share', CS_VER = 7;
+  var OFF = !/(^|\.)github\.io$/.test(location.hostname);   // 自分の公開ページ以外（itch.io など）では、聞かない・送らない
   function lsGet(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
   function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e) {} }
   function rec(){ try { return JSON.parse(lsGet(KEY) || 'null'); } catch(e) { return null; } }
   function write(ok){ lsSet(KEY, JSON.stringify({v:CS_VER, ok:ok ? 1 : 0, at:Date.now()})); lsSet(SHARE, ok ? '1' : '0'); }
   function agreed(){ var c = rec(); return !!(c && c.ok && (c.v || 1) >= CS_VER); }
-  function needAsk(){ var c = rec(); return !c || (c.ok && (c.v || 1) < CS_VER); }
-  function on(){ return agreed() && lsGet(SHARE) !== '0'; }
+  function needAsk(){ var c = rec(); return !OFF && (!c || (c.ok && (c.v || 1) < CS_VER)); }
+  function on(){ return !OFF && agreed() && lsGet(SHARE) !== '0'; }
   /* ---- the few lines about the agreement itself, kept on the game portal's sheet ---- */
   var META_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSenbltEWiWROUqsu99Ciqdh7uCLVHBIC84yF_Ad0k8K8kuF9g/formResponse', META_ENTRY = 'entry.20824307';
   function appName(){ var m = location.pathname.match(/^\/([^\/]+)\//); return m ? m[1] : 'portal'; }
@@ -332,12 +444,13 @@ var TKCS = (function(){
   }
   /* post(url, body): a game's play record. always: true for the few lines about the agreement itself */
   function post(url, body, always){
+    if (OFF) return;
     var b = String(body);
     if (navigator.onLine === false) { var q = qGet(); q.push({u:url, b:stamp(b), a:always ? 1 : 0}); qSet(q); return; }
     rawSend(url, b);
   }
   function flush(){
-    if (navigator.onLine === false) return;
+    if (OFF || navigator.onLine === false) return;
     var q = qGet(); if (!q.length) return; lsSet(QK, '[]');
     q.forEach(function(x){ if (x.a || on()) rawSend(x.u, noText(x.b)); });   // records of someone who has since said no are dropped
   }
@@ -382,6 +495,32 @@ var TKCS = (function(){
     + '#tkcsOv .tk2{display:none}#tkcsOv .more .tk1{display:none}#tkcsOv .more .tk2{display:block}'
     + '#tkcsOv .more .tf{border-top:1px solid rgba(0,0,0,.08);box-shadow:0 -8px 14px -10px rgba(0,0,0,.35);padding-top:10px}'
     + '@media (prefers-color-scheme:dark){#tkcsOv .tkcs{background:#2f3338;color:#eceae5}#tkcsOv .more .tf{border-top-color:rgba(255,255,255,.08)}#tkcsOv h3{color:#e0b060}#tkcsOv .n{color:#d5d2cb;border-color:#6d7178}}';
+  /* 英語の文。日本語を直したら、同じ更新でここも直す（鍵が日本語の文なので、直し忘れると訳なしになる） */
+  if (window.TKL) TKL.add('en', {
+    '📝 プレイ記録を送ってもいいですか？': '📝 Share your play data?',
+    '説明の内容を新しくしたので、もう一度だけ確認させてください。': 'We’ve updated this notice, so please check it one more time.',
+    '名前・連絡先・位置情報など個人を特定できる情報や、入力した文字は送りません。': 'We never send your name, contact details, location or anything else that identifies you, or any text you type.',
+    '送るのは、どのゲームをどう遊んだか（点数・時間・端末ごとのランダムな番号など）です。ゲームの調整・改善のためだけに使います。': 'We only send which game you played and how it went (score, time, a random number for this device, and so on). It’s used only to tune and improve the games.',
+    'どちらを選んでも、同じように遊べます。あとから設定で変えられます（全ゲーム共通）。': 'The game plays the same either way. You can change this later in Settings (shared by all our games).',
+    '「送信しない」も、選んだことだけは記録します': 'If you choose “Don’t send”, only that choice is recorded.',
+    'くわしく見る ›': 'See details ›',
+    '📝 プレイ記録の送信について': '📝 About play data',
+    '送らないもの': 'What we don’t send',
+    '名前・連絡先・位置情報など、個人を特定できる情報は送りません。': 'We don’t send your name, contact details, location or anything else that identifies you.',
+    '入力した文字（ゲームの中で付けた名前・お題・チャットなど）、写真、スマホの中の情報も送りません。': 'We also don’t send text you type (in-game names, prompts, chat and so on), photos, or anything stored on your phone.',
+    '送るもの': 'What we send',
+    'どのゲームをどう遊んだか（遊び方・結果・操作・時間）と、ゲームのバージョンや端末ごとのランダムな番号です。': 'Which game you played and how (mode, result, actions, time), plus the game version and a random number for this device.',
+    '約束': 'Our promises',
+    'ゲームの調整・改善のためだけに使います': 'It’s used only to tune and improve the games',
+    'Googleフォームで受け取り、作者の非公開の表に保存します。集計にAIを使うほかは、第三者に渡しません': 'It’s received through Google Forms and kept in the author’s private spreadsheet. Apart from using AI to analyze it, it isn’t shared with third parties',
+    'この範囲の中で、細かい項目が変わることがあります。そのときは聞き直さず、「更新内容」でお知らせします': 'Small details may change within this scope. We’ll note that in “What’s new” without asking again',
+    '「送らないもの」や、ここにない種類の記録を送るとき、使いみちや送り先を変えるときは、もう一度確認します': 'We’ll ask again before sending anything listed under “What we don’t send” or any other new kind of data, or changing how it’s used or where it goes',
+    '答えは設定からいつでも変えられます。「送信しない」のときは、そう選んだことと、どのゲームで選んだかだけを記録します': 'You can change your answer any time in Settings. If you choose “Don’t send”, only that choice and the game you made it in are recorded',
+    '上記の内容を確認しました': 'I’ve read the above',
+    '同意して送信する': 'Agree and send',
+    '送信しない': 'Don’t send',
+    '‹ もどる': '‹ Back'
+  });
   var ov = null, after = null;
   /* 最初の画面は要点だけ。全部の内容は「くわしく見る」の画面(tk2)に置く。「送るもの」の範囲を超える記録・個人を特定できる情報・入力した文字を足すとき、使いみちや送り先を変えるときだけ、両方を直して CS_VER を上げる（範囲の中で項目が増減するだけなら上げず、更新内容に書く） */
   function page(more){ ov.querySelector('.tkcs').classList.toggle('more', more); ov.querySelector('.tb').scrollTop = 0; }
@@ -410,6 +549,7 @@ var TKCS = (function(){
       + '<button class="y" id="tkcsYes" disabled>同意して送信する</button>'
       + '<button class="n" id="tkcsNo">送信しない</button></div>'
       + '<div class="tk2"><button class="y" id="tkcsBack">‹ もどる</button></div></div></div>';
+    if (window.TKL) TKL.dom(ov);
     document.body.appendChild(ov);
     var chk = ov.querySelector('#tkcsChk'), yes = ov.querySelector('#tkcsYes');
     chk.onchange = function(){ yes.disabled = !chk.checked; };
@@ -443,7 +583,7 @@ var TKCS = (function(){
     else if (!was && want) { report({ev:'consent', ok:1, how:'on'}); instCheck(); }
     if (cb) cb(want);
   }
-  return {ver:CS_VER, agreed:agreed, needAsk:needAsk, on:on, open:open, setShare:setShare, adopt:adopt, post:post};
+  return {ver:CS_VER, off:OFF, agreed:agreed, needAsk:needAsk, on:on, open:open, setShare:setShare, adopt:adopt, post:post};
 })();
 /*TKCS-END*/
 (function adoptOld(){   // answers given inside KROPKI / Dungeon Chain before the shared answer existed
@@ -465,7 +605,7 @@ function isApp(){ try { return matchMedia('(display-mode: standalone)').matches 
 function log(ev, game){
   if (!shareOn()) return;
   try {
-    var body = new URLSearchParams(); body.append(LOG_ENTRY, JSON.stringify({v:VERSION, id:devId(), ev:ev, game:game || '', app:isApp() ? 1 : 0}));
+    var body = new URLSearchParams(); body.append(LOG_ENTRY, JSON.stringify({v:VERSION, id:devId(), ev:ev, game:game || '', app:isApp() ? 1 : 0, lang:TKL.lang}));
     TKCS.post(LOG_URL, body);   // offline: kept on the phone and sent when the connection is back
   } catch(e) {}
 }
@@ -490,16 +630,17 @@ function fitNames(){
   });
 }
 fitNames(); addEventListener('resize', fitNames); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNames);
+function jaOnly(g){ return TKL.lang !== 'ja' && !g.en; }   // 英語の画面で、まだ日本語だけのゲームに印
 function show(i, dir){
   var from = cur; cur = (i + GAMES.length) % GAMES.length; var g = GAMES[cur], st = $('stage');
   dir = dir || (cur > from ? 'r' : cur < from ? 'l' : '');
   st.style.setProperty('--sb', g.sb); st.style.setProperty('--st', g.st); st.style.setProperty('--lb', g.lb); st.style.setProperty('--pat', g.pat);
   st.classList.toggle('lightbg', !!g.light);
-  st.innerHTML = (g.soon ? '<span class="soonTag">準備中</span>' : '') +
+  st.innerHTML = (g.soon ? '<span class="soonTag">' + T('準備中') + '</span>' : '') +
     '<div class="in ' + dir + '"><div class="art" style="margin:0 auto">' + art(g) + '</div><h2>' + g.name + '</h2><p>' + g.desc + '</p>' +
-    '<div class="tags">' + g.tags.map(function(x){ return '<span>' + x + '</span>'; }).join('') + '</div>' + (g.ver ? '<span class="sv">v' + g.ver + '</span>' : '') + '</div>';
+    '<div class="tags">' + g.tags.map(function(x){ return '<span>' + x + '</span>'; }).join('') + '</div>' + ((g.ver || jaOnly(g)) ? '<span class="sv">' + [g.ver ? 'v' + g.ver : '', jaOnly(g) ? T('日本語のみ') : ''].filter(Boolean).join(' ・ ') + '</span>' : '') + '</div>';
   [].forEach.call(pick.children, function(t, k){ t.classList.toggle('on', k === cur); });
-  var pl = $('play'); pl.disabled = !!g.soon; pl.textContent = g.soon ? 'もうすぐ遊べます' : '▶ あそぶ';
+  var pl = $('play'); pl.disabled = !!g.soon; pl.textContent = g.soon ? T('もうすぐ遊べます') : T('▶ あそぶ');
   pl.style.setProperty('--pb', g.pb); pl.style.setProperty('--pd', g.pd); pl.style.setProperty('--pt', '#fff');
   if (!g.soon) ls('tkcy3_pick', g.id);
 }
@@ -534,7 +675,8 @@ function open(id){ $(id).classList.add('on'); }
 function close(id){ $(id).classList.remove('on'); }
 function openConsent(after){ TKCS.open(function(ok){ if (after) after(); if (ok) log('open'); }); }
 
-function renderSet(){ [].forEach.call($('shareSeg').children, function(b){ b.classList.toggle('on', (b.dataset.v === '1') === shareOn()); }); }
+function renderSet(){ [].forEach.call($('shareSeg').children, function(b){ b.classList.toggle('on', (b.dataset.v === '1') === shareOn()); }); [].forEach.call($('langSeg').children, function(b){ b.classList.toggle('on', b.dataset.v === TKL.pref()); }); }
+[].forEach.call($('langSeg').children, function(b){ b.onclick = function(){ if (b.dataset.v !== TKL.pref()) TKL.set(b.dataset.v); }; });
 $('setBtn').onclick = function(){ renderSet(); open('setOv'); };
 $('setClose').onclick = function(){ close('setOv'); };
 $('setOv').onclick = function(e){ if (e.target === this) close('setOv'); };
@@ -543,14 +685,15 @@ $('setOv').onclick = function(e){ if (e.target === this) close('setOv'); };
 }; });
 $('csInfo').onclick = function(){ openConsent(renderSet); };
 /* ---- version & changelog (same look as KROPKI / Dungeon Chain / LAPIS) ---- */
-function chgByDay(){ var out = []; CHANGELOG.forEach(function(c){ var g = out.filter(function(x){ return x.d === c.d; })[0]; if (!g) { g = {d:c.d, items:[]}; out.push(g); } g.items = g.items.concat(c.items); }); return out; }
+var CHGS = TKL.lang === 'ja' ? CHANGELOG : CHANGELOG.filter(function(c){ return c[TKL.lang]; }).map(function(c){ return {v:c.v, d:c.d, items:c[TKL.lang]}; });   // 日本語以外は、訳のある更新だけ
+function chgByDay(){ var out = []; CHGS.forEach(function(c){ var g = out.filter(function(x){ return x.d === c.d; })[0]; if (!g) { g = {d:c.d, items:[]}; out.push(g); } g.items = g.items.concat(c.items); }); return out; }
 function verUnseen(){ var v = ls('tkcy3_portal_seen_ver'); if (v === VERSION) return false; if (!v) { ls('tkcy3_portal_seen_ver', VERSION); return false; } return true; }
-function refreshVer(){ var n = verUnseen(), b = $('verBtn'); b.textContent = 'v' + VERSION + (n ? ' ・ 更新内容を見る' : ''); b.classList.toggle('new', n); $('stVerNo').textContent = VERSION; $('stVerNew').classList.toggle('hidden', !n); }
+function refreshVer(){ var n = verUnseen(), b = $('verBtn'); b.textContent = n ? T('v{0} ・ 更新内容を見る', VERSION) : 'v' + VERSION; b.classList.toggle('new', n); $('stVerNo').textContent = VERSION; $('stVerNew').classList.toggle('hidden', !n); }
 var chgBack = null;
 function openCl(back){
   ls('tkcy3_portal_seen_ver', VERSION); refreshVer();
   // 6本＋ポータル共通の見せ方: いちばん新しい更新だけ開いて見せ、それより前(同じ日のほかの更新も)は日付ごとにたたむ
-  var top = CHANGELOG[0];
+  var top = CHGS[0];
   var days = chgByDay().map(function(g){ return {d:g.d, items:g.items.filter(function(x){ return top.items.indexOf(x) < 0; })}; }).filter(function(g){ return g.items.length; });
   var ul = function(items){ return '<ul>' + items.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>'; };
   var dt = function(d){ return d.slice(5).replace('-', '/'); };
@@ -566,12 +709,12 @@ $('clOv').onclick = function(e){ if (e.target === this) clDone(); };
 refreshVer();
 
 /* ---- tell someone about the portal: the phone's share sheet, or copy the link ---- */
-var SHARE = {title:'ゲームポータル', text:'スマホで遊べるパズルゲーム集です。ホーム画面に追加して遊べます。', url:'https://tkcy3.github.io/?openExternalBrowser=1'};
+var SHARE = {title:NAME, text:T('スマホで遊べるパズルゲーム集です。ホーム画面に追加して遊べます。'), url:'https://tkcy3.github.io/?openExternalBrowser=1'};
 var toastT = null;
 function toast(msg){ var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove('on'); }, 2600); }
 function copyLink(){
   var txt = SHARE.text + '\n' + SHARE.url;
-  var done = function(){ toast('🔗 リンクをコピーしました'); };
+  var done = function(){ toast(T('🔗 リンクをコピーしました')); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function(){ toast(SHARE.url); });
   else toast(SHARE.url);
 }
@@ -592,6 +735,29 @@ addEventListener('appinstalled', function(){ A2H = null; instDone(); });
    - iPhone ではページの側から追加できない。押しても何も起きないボタンは出さず、手順を最初から番号つきで見せる
    - 押す場所は iOS の版とブラウザで違う: iOS 27 の Safari = アドレスの左の ≡、iOS 26 = アドレスの右の ⋯、それより前 = 下の共有ボタン
      （iOS 26 以降は UA の「iPhone OS」が 18_6 で止まっているので、Safari の Version/ で見分ける） */
+var A2T=window.TKL?TKL.t:function(s){var a=arguments;return s.replace(/\{(\d)\}/g,function(m,i){return a[+i+1];});};
+if(window.TKL)TKL.add('en',{
+  '「共有」{0}を押す':'Tap {0} Share',
+  '「ホーム画面に追加」{0}を押す':'Tap {0} Add to Home Screen',
+  '見えないときは、先に「表示を増やす」{0}':'If you don’t see it, scroll down or tap {0} first',
+  '見えないときは、一覧を下へ動かします':'If you don’t see it, scroll down the list',
+  '右上の「追加」を押す':'Tap Add at the top right',
+  '画面のすみの {0} などのメニューを開く':'Open the menu in the corner ({0} or similar)',
+  '「Safariで開く」などを押す':'Tap “Open in Safari” or similar',
+  '開いた画面に出る、続きの手順へ':'Follow the steps on the page that opens',
+  'アドレスの右の {0} を押す':'Tap {0} to the right of the address',
+  'ブラウザのメニューを開いて、「共有」{0}を押す':'Open the browser menu and tap {0} Share',
+  'うまくいかないときは、Safariでこのページを開いてください':'If that doesn’t work, open this page in Safari',
+  '画面の上の {0} を押す':'Tap {0} at the top of the screen',
+  '画面の下、アドレスの左の {0} を押す':'Tap {0} at the bottom, left of the address',
+  '画面の下、アドレスの右の {0} を押す':'Tap {0} at the bottom, right of the address',
+  '画面の下の {0} を押す':'Tap {0} at the bottom of the screen',
+  '「ウェブアプリとして開く」はオンのままで':'Leave “Open as Web App” on',
+  '下に {0} が見えていたら、それを押して手順3へ':'If you see {0} at the bottom, tap it and go to step 3',
+  'アプリの中の画面からは追加できません<br>ブラウザで開き直してください':'You can’t add it from inside this app<br>Please open it in your browser',
+  'アイコンを追加すると、全画面で遊べます<br>{0}のボタンで追加します':'Add the icon to play full screen<br>using the buttons in {0}',
+  'ブラウザ':'your browser'
+});
 function a2hIsIos(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
 function a2hKind(){var u=navigator.userAgent,v=+((u.match(/Version\/(\d+)/)||[])[1]||0);
   if(/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/.test(u)||!/Safari\//.test(u))return 'app';
@@ -606,14 +772,14 @@ function a2hG(k){return '<svg class="a2ic" viewBox="0 0 24 24" fill="none" strok
 /* ブラウザの細い帯の絵。on = 押すところ */
 function a2hBar(a){return '<div class="a2bar" aria-hidden="true">'+a.map(function(x){return x==='url'?'<span class="u">'+location.hostname+'</span>':'<span class="'+(x[0]==='*'?'on':'')+'">'+a2hG(x.replace('*',''))+'</span>';}).join('')+'</div>';}
 function a2hIos(){
-  var k=a2hKind(),sh='「共有」'+a2hG('share')+'を押す',add=['「ホーム画面に追加」'+a2hG('plus')+'を押す','見えないときは、先に「表示を増やす」'+a2hG('down')],fin=['右上の「追加」を押す'],s,n='';
-  if(k==='app'){s=[['画面のすみの '+a2hG('dots')+' などのメニューを開く'],['「Safariで開く」などを押す'],['開いた画面に出る、続きの手順へ']];}
-  else if(k==='chrome'){s=[['アドレスの右の '+a2hG('share')+' を押す',a2hBar(['url','*share'])],add,fin];}
-  else if(k==='other'){s=[['ブラウザのメニューを開いて、'+sh],add,fin];n='うまくいかないときは、Safariでこのページを開いてください';}
-  else if(k==='pad'){s=[['画面の上の '+a2hG('share')+' を押す',a2hBar(['back','url','*share'])],add,fin];}
-  else if(k==='s27'){s=[['画面の下、アドレスの左の '+a2hG('menu')+' を押す',a2hBar(['back','*menu','url','tabs'])],[sh],add,[fin[0],'「ウェブアプリとして開く」はオンのままで']];n='下に '+a2hG('share')+' が見えていたら、それを押して手順3へ';}
-  else if(k==='s26'){s=[['画面の下、アドレスの右の '+a2hG('dots')+' を押す',a2hBar(['back','url','*dots'])],[sh],add,[fin[0],'「ウェブアプリとして開く」はオンのままで']];n='下に '+a2hG('share')+' が見えていたら、それを押して手順3へ';}
-  else{s=[['画面の下の '+a2hG('share')+' を押す',a2hBar(['back','*share','tabs']).replace('a2bar','a2bar ev')],['「ホーム画面に追加」'+a2hG('plus')+'を押す','見えないときは、一覧を下へ動かします'],fin];}
+  var k=a2hKind(),T=A2T,g=a2hG,home=T('「ホーム画面に追加」{0}を押す',g('plus')),sh=T('「共有」{0}を押す',g('share')),add=[home,T('見えないときは、先に「表示を増やす」{0}',g('down'))],fin=[T('右上の「追加」を押す')],web=T('「ウェブアプリとして開く」はオンのままで'),low=T('下に {0} が見えていたら、それを押して手順3へ',g('share')),s,n='';
+  if(k==='app'){s=[[T('画面のすみの {0} などのメニューを開く',g('dots'))],[T('「Safariで開く」などを押す')],[T('開いた画面に出る、続きの手順へ')]];}
+  else if(k==='chrome'){s=[[T('アドレスの右の {0} を押す',g('share')),a2hBar(['url','*share'])],add,fin];}
+  else if(k==='other'){s=[[T('ブラウザのメニューを開いて、「共有」{0}を押す',g('share'))],add,fin];n=T('うまくいかないときは、Safariでこのページを開いてください');}
+  else if(k==='pad'){s=[[T('画面の上の {0} を押す',g('share')),a2hBar(['back','url','*share'])],add,fin];}
+  else if(k==='s27'){s=[[T('画面の下、アドレスの左の {0} を押す',g('menu')),a2hBar(['back','*menu','url','tabs'])],[sh],add,[fin[0],web]];n=low;}
+  else if(k==='s26'){s=[[T('画面の下、アドレスの右の {0} を押す',g('dots')),a2hBar(['back','url','*dots'])],[sh],add,[fin[0],web]];n=low;}
+  else{s=[[T('画面の下の {0} を押す',g('share')),a2hBar(['back','*share','tabs']).replace('a2bar','a2bar ev')],[home,T('見えないときは、一覧を下へ動かします')],fin];}
   return '<ol class="a2i">'+s.map(function(x){return '<li><div>'+x[0]+(x[1]?(x[1][0]==='<'?x[1]:'<small>'+x[1]+'</small>'):'')+'</div></li>';}).join('')+'</ol>'+(n?'<p class="a2in">'+n+'</p>':'');}
 (function(){
   var st=document.createElement('style');st.textContent='.a2i{list-style:none;counter-reset:a;margin:0;padding:0;width:100%;text-align:left;font-size:16px;line-height:1.5}'
@@ -633,17 +799,17 @@ function a2hIos(){
   var go=document.getElementById('instGo'),to=document.getElementById('instSteps');if(!go||!to||!a2hIsIos())return;
   var b=go.parentNode,fx=b.querySelector('ul'),ld=b.querySelector('p');
   b.classList.add('a2s');go.style.display='none';if(fx)fx.style.display='none';
-  if(ld)ld.innerHTML=a2hKind()==='app'?'アプリの中の画面からは追加できません<br>ブラウザで開き直してください':'アイコンを追加すると、全画面で遊べます<br>'+(a2hKind()==='chrome'?'Chrome':/^s|pad/.test(a2hKind())?'Safari':'ブラウザ')+'のボタンで追加します';
+  if(ld)ld.innerHTML=a2hKind()==='app'?A2T('アプリの中の画面からは追加できません<br>ブラウザで開き直してください'):A2T('アイコンを追加すると、全画面で遊べます<br>{0}のボタンで追加します',a2hKind()==='chrome'?'Chrome':/^s|pad/.test(a2hKind())?'Safari':A2T('ブラウザ'));
   to.innerHTML=a2hIos();
 })();
 /*A2HI-END*/
 function ios(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
 function inApp(){ var u = navigator.userAgent; return /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger|; wv\)/.test(u); }
 function steps(){ if (ios()) return a2hIos('›',' class="a2note"');
-  if (inApp()) return '<div class="a2h"><b>⋮</b>›<b>🧭 ブラウザで開く</b></div><p class="a2note">アプリの中で開いたページは追加できません。<br>右上の ⋮ などから Chrome で開き直してください</p>';
-  return '<div class="a2h"><b>⋮</b>›<b>📲 ホーム画面に追加</b></div><p class="a2note">Chromeの右上 ⋮ から</p>'; }
+  if (inApp()) return '<div class="a2h"><b>⋮</b>›<b>' + T('🧭 ブラウザで開く') + '</b></div><p class="a2note">' + T('アプリの中で開いたページは追加できません。') + '<br>' + T('右上の ⋮ などから Chrome で開き直してください') + '</p>';
+  return '<div class="a2h"><b>⋮</b>›<b>' + T('📲 ホーム画面に追加') + '</b></div><p class="a2note">' + T('Chromeの右上 ⋮ から') + '</p>'; }
 function instDone(){ if (!$('inst').classList.contains('on')) return; $('instGo').style.display = 'none';
-  $('instSteps').innerHTML = '<div class="a2h"><b>✅ 追加しました</b></div><p class="a2note">ホーム画面の「' + NAME + '」から開いてください</p>'; $('instSkip').textContent = 'このままブラウザで遊ぶ'; }
+  $('instSteps').innerHTML = '<div class="a2h"><b>' + T('✅ 追加しました') + '</b></div><p class="a2note">' + T('ホーム画面の「{0}」から開いてください', NAME) + '</p>'; $('instSkip').textContent = T('このままブラウザで遊ぶ'); }
 $('instGo').onclick = function(){
   if (A2H) { var e = A2H; A2H = null; e.prompt(); e.userChoice.then(function(r){ if (r && r.outcome === 'accepted') instDone(); else $('instSteps').innerHTML = steps(); }).catch(function(){}); return; }
   $('instSteps').innerHTML = steps();
