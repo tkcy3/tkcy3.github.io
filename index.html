@@ -189,7 +189,7 @@ button:active{transform:scale(.97)}
 #inst{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px 20px}
 #inst.on{display:flex}
 #inst .box{width:100%;max-width:400px;text-align:center}
-#inst img{width:96px;height:96px;border-radius:22px;box-shadow:0 4px 14px rgba(0,0,0,.15);margin-bottom:14px}
+#inst img:not(.emo){width:96px;height:96px;border-radius:22px;box-shadow:0 4px 14px rgba(0,0,0,.15);margin-bottom:14px}
 #inst h1{margin:0 0 18px;font-size:30px;letter-spacing:.12em}
 #inst .lead{margin:0 0 18px;font-size:20px;font-weight:700;line-height:1.5}
 .fx{list-style:none;margin:4px 0 26px;padding:14px 18px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-align:left}
@@ -212,7 +212,7 @@ button:active{transform:scale(.97)}
   .play{height:56px}
   .ver{margin-top:4px}.ver button{padding:4px 10px}
   #inst{padding:16px 20px}
-  #inst img{width:72px;height:72px;border-radius:18px;margin-bottom:8px}
+  #inst img:not(.emo){width:72px;height:72px;border-radius:18px;margin-bottom:8px}
   #inst h1{font-size:26px;margin-bottom:10px}
   #inst .lead{font-size:17px;margin-bottom:12px}
   .fx{padding:8px 16px;margin-bottom:16px}.fx li{font-size:15px;padding:3px 0}
@@ -230,7 +230,7 @@ button:active{transform:scale(.97)}
   .pick{gap:10px;margin:8px 0 8px}
   .tile .ic{border-radius:16px}
   .play{height:50px;font-size:20px}
-  #inst img{width:56px;height:56px;border-radius:14px}
+  #inst img:not(.emo){width:56px;height:56px;border-radius:14px}
   #inst h1{font-size:23px;margin-bottom:6px}
   #inst .lead{font-size:16px;margin-bottom:8px}
   .fx{margin-bottom:12px}.fx li{font-size:14px;padding:2px 0}
@@ -344,6 +344,8 @@ TKL.add('en', {
 });
 TKL.dom(document.body);   // 画面に直接書いた文（HTML）を英語などに置きかえる
 var CHANGELOG = [
+  {v:'0.9.7', d:'2026-12-27', items:['🐛 パソコンで「ホーム画面に追加」の案内を開くと、絵文字が大きくなって文字に重なっていたのを直しました'],
+    en:['🐛 Fixed oversized emoji covering the text on the “Add to Home Screen” page on computers']},
   {v:'0.9.6', d:'2026-12-27', items:['🐛 電波のない所などで絵文字の絵が読めなかったとき、画面が固まることがあったのを直しました'],
     en:['🐛 Fixed a freeze that could happen when an emoji image couldn’t load (for example, while offline)']},
   {v:'0.9.5', d:'2026-12-27', items:['🌐 VOLTAが英語でも遊べるようになりました（英語の画面の「Japanese only」をはずしました）'],
