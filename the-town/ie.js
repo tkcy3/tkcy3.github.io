@@ -2,9 +2,10 @@
 (function (root) {
 'use strict';
 const yr = G => G.year || 2026; let L = null; const near = (v, y) => y >= v[0] && y < v[1];
+const KEEP = { 629: '久美子' }; /* 苗字の配り方を変えるまえの名前のまま */
 // だれとだれが夫婦か。あとから来た人は、その年に結婚した。同じ街の高校を出た人がいれば、その人が相手になる
 function link(G) { const E = G.E0, M = root.MIND, used = new Set(); L = []; for (const k in E.u) { const P = E.u[k].p; if (!P || k[0] === 'a') continue; const at = p => p.tl.iv[0][0]; for (const p of P) { const A = at(p), born = p.tl.born; if (A <= 1975 || A > 2026 || A - born < 18 || p.ie) continue; const s = P.find(q => q !== p && !q.ie && q.fam === p.fam && q.tl.f !== p.tl.f && Math.abs(q.tl.born - born) < 13 && q.tl.iv.some(v => A >= v[0] && A <= v[1]) && (at(q) < A && A - q.tl.born > 17 || A === at(q) && q.tl.born < 1900)); if (!s) continue; const o = { y: A, a: s, b: p }; p.ie = s.ie = o;
-      /* 相手は、街の高校の卒業生から */ const w = p.tl.f && G.KK.waka.filter(q => q.yk.f && !used.has(q) && Math.abs(q.yk.y - 15 - born) < 3).sort((x, y) => Math.abs(x.yk.y - 15 - born) - Math.abs(y.yk.y - 15 - born))[0]; if (w) { used.add(w); w.ato = p.id; w.atoY = A; p.mae = w.id; p.giv = w.giv; p.kyu = w.fam; p.fe = 1; p.mind = w.mind; p.look = w.look; p.tl.body = w.b1 == null ? w.body : w.b1; p.tl.born = w.yk.y - 16; } else { let f = M.fam(p.id * 5 + 13), i = 0; while (f === p.fam && i++ < 9) f = M.fam(p.id * 5 + 13 + i); p.kyu = f; } p.name = p.fam + ' ' + p.giv; L.push(o); } } }
+      /* 相手は、街の高校の卒業生から */ const w = p.tl.f && G.KK.waka.filter(q => q.yk.f && !used.has(q) && Math.abs(q.yk.y - 15 - born) < 3).sort((x, y) => Math.abs(x.yk.y - 15 - born) - Math.abs(y.yk.y - 15 - born))[0]; if (w) { used.add(w); w.ato = p.id; w.atoY = A; p.mae = w.id; if (KEEP[p.id]) w.giv = KEEP[p.id]; p.giv = w.giv; p.kyu = w.fam; p.fe = 1; p.mind = w.mind; p.look = w.look; p.tl.body = w.b1 == null ? w.body : w.b1; p.tl.born = w.yk.y - 16; } else { let f = M.fam(p.id * 5 + 13), i = 0; while (f === p.fam && i++ < 9) f = M.fam(p.id * 5 + 13 + i); p.kyu = f; } p.name = p.fam + ' ' + p.giv; L.push(o); } } }
 // 誕生日などは、若者たちの一生が決まってから
 function fin(G) { const E = G.E0; for (const p of E.list) if (p.mae != null) p.bn = G.people[p.mae].bn;
   for (const p of E.list) if (!p.bn) p.bn = { y: p.tl.born, m: 4 + (p.id * 7 % 9), d: 1 + p.id * 11 % 28 }; for (const p of G.KK.waka) p.fam0 = p.fam; }

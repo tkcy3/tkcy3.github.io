@@ -3,7 +3,7 @@
 // - 消すのは自分の古い保存（town1975-…）だけ。同じサイトのほかのゲームの保存には触らない
 // - 書体は一度読み込んだものを保存して、オフラインでも使う
 // - 曲（audio/、27MB）は先にまとめて保存しない。一度聞いた曲だけを別の保存（town1975-aud）に入れて、更新しても消さない
-const P='town1975-',C=P+'v37',RT=P+'rt',AUD=P+'aud',WAIT=3000,FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./style.css','./text.js','./food.js','./crowd.js','./subplan.js','./oldplan.js','./koyomi.js','./town.js','./art.js','./mind.js','./glyph.js','./homes.js','./rooms.js','./subtown.js','./chain.js','./machi.js','./rosen.js','./eki.js','./crew.js','./tate.js','./oldtown.js','./en.js','./road.js','./era.js','./offices.js','./gakko.js','./iwai.js','./jinsei.js','./gyoji.js','./yasumi.js','./ie.js','./kin.js','./byoin.js','./fushi.js','./saiji.js','./kyusha.js','./fest.js','./view.js','./life.js','./dial.js','./main.js'];
+const P='town1975-',C=P+'v38',RT=P+'rt',AUD=P+'aud',WAIT=3000,FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./style.css','./text.js','./text.en.js','./food.js','./crowd.js','./subplan.js','./oldplan.js','./koyomi.js','./town.js','./art.js','./mind.js','./glyph.js','./homes.js','./rooms.js','./subtown.js','./chain.js','./machi.js','./rosen.js','./eki.js','./crew.js','./tate.js','./oldtown.js','./en.js','./road.js','./era.js','./offices.js','./gakko.js','./iwai.js','./jinsei.js','./gyoji.js','./yasumi.js','./ie.js','./kin.js','./byoin.js','./fushi.js','./saiji.js','./kyusha.js','./fest.js','./view.js','./life.js','./dial.js','./main.js'];
 const SCOPE=new URL(self.registration.scope).pathname;
 const EXT={fixed:/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//,fresh:null};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting();});
