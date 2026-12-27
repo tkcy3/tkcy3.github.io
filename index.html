@@ -237,6 +237,7 @@ button:active{transform:scale(.97)}
   .pri{height:50px}
 }
 img.emo{height:1.18em;width:1.18em;vertical-align:-.22em;display:inline-block;pointer-events:none;-webkit-user-drag:none}
+@media (max-width:379px){.tile .tv{font-size:8.5px;letter-spacing:-.2px}}
 </style>
 </head>
 <body>
@@ -306,6 +307,9 @@ TKL.add('en', {
   '装置をつないで、電気を届ける': 'Link devices to get the power through',
   '⚡ 電気をつなぐ': '⚡ Wire it up',
   '📻 ゆるビート': '📻 Lo-fi beats',
+  '1975年から今日まで、街の暮らしをのぞく': 'Peek at town life, from 1975 to today',
+  '👀 ながめて見つける': '👀 Watch & discover',
+  '🚃 しみじみ': '🚃 Nostalgic',
   '準備中': 'Coming soon',
   '日本語のみ': 'Japanese only',
   'もうすぐ遊べます': 'Coming soon',
@@ -344,6 +348,8 @@ TKL.add('en', {
 });
 TKL.dom(document.body);   // 画面に直接書いた文（HTML）を英語などに置きかえる
 var CHANGELOG = [
+  {v:'0.10.0', d:'2026-12-28', items:['🏘️ The Town of LIFEが遊べるようになりました（1975年から今日までの日本の街と、そこで暮らす人たちをのぞき見る、眺めるゲーム）'],
+    en:['🏘️ The Town of LIFE is here: watch a Japanese town and the people who live there, from 1975 to today (Japanese only for now)']},
   {v:'0.9.7', d:'2026-12-27', items:['🐛 パソコンで「ホーム画面に追加」の案内を開くと、絵文字が大きくなって文字に重なっていたのを直しました'],
     en:['🐛 Fixed oversized emoji covering the text on the “Add to Home Screen” page on computers']},
   {v:'0.9.6', d:'2026-12-27', items:['🐛 電波のない所などで絵文字の絵が読めなかったとき、画面が固まることがあったのを直しました'],
@@ -408,7 +414,9 @@ var GAMES = [
   {id:'photon', name:'PHOTON', desc:T('動いたぶんだけ、宇宙が進む'), tags:[T('⏳ 時を止めてよける'),T('🌌 じっくり')], en:1, url:'/photon/', icon:'/photon/icon-192-v4.png',
    lb:'#070b26', sb:'#0d1440', st:'#e6ecff', pb:'#5b7cfa', pd:'#3d56b8', pat:'radial-gradient(circle,rgba(160,190,255,.55) 1.2px,transparent 2px)'},
   {id:'volta', name:'VOLTA', desc:T('装置をつないで、電気を届ける'), tags:[T('⚡ 電気をつなぐ'),T('📻 ゆるビート')], en:1, url:'/volta/', icon:'/volta/icon-192.png',
-   lb:'#25282d', sb:'#2e3238', st:'#e8e6e1', pb:'#d9a23a', pd:'#9c6f1f', pat:'linear-gradient(rgba(242,193,78,.16) 2px,transparent 2px),linear-gradient(90deg,rgba(242,193,78,.16) 2px,transparent 2px)'}
+   lb:'#25282d', sb:'#2e3238', st:'#e8e6e1', pb:'#d9a23a', pd:'#9c6f1f', pat:'linear-gradient(rgba(242,193,78,.16) 2px,transparent 2px),linear-gradient(90deg,rgba(242,193,78,.16) 2px,transparent 2px)'},
+  {id:'the-town', name:'The Town of LIFE', short:'The Town', desc:T('1975年から今日まで、街の暮らしをのぞく'), tags:[T('👀 ながめて見つける'),T('🚃 しみじみ')], url:'/the-town/', icon:'/the-town/icon-192.png',
+   lb:'#1c2450', sb:'#2b3468', st:'#fff3dc', pb:'#d8322c', pd:'#9a1f1c', pat:'linear-gradient(90deg,rgba(255,217,138,.20) 6px,transparent 6px),linear-gradient(rgba(255,217,138,.10) 2px,transparent 2px)'}
 ];
 var $ = function(id){ return document.getElementById(id); };
 try { sessionStorage.setItem('tkcy3_portal', '1'); } catch(e) {}   // games opened from here skip their own install screen
@@ -635,14 +643,14 @@ var cur = 0; (function(){ var k = ls('tkcy3_pick'); GAMES.forEach(function(g, i)
 var pick = $('pick');
 GAMES.forEach(function(g, i){
   var t = document.createElement('button'); t.className = 'tile' + (g.soon ? ' soon' : '');
-  t.innerHTML = '<span class="ic" style="--lb:' + g.lb + '">' + art(g) + '</span><small>' + g.name + '</small><span class="tv" id="tv_' + g.id + '"></span>';
+  t.innerHTML = '<span class="ic" style="--lb:' + g.lb + '">' + art(g) + '</span><small>' + (g.short || g.name) + '</small><span class="tv" id="tv_' + g.id + '"></span>';
   t.onclick = function(){ show(i); };
   pick.appendChild(t);
 });
 function fitNames(){
   [].forEach.call(document.querySelectorAll('.tile small'), function(el){
     var f = 12.5; el.style.fontSize = f + 'px'; el.style.wordBreak = '';
-    while (el.scrollWidth > el.clientWidth + 0.5 && f > 9){ f -= 0.5; el.style.fontSize = f + 'px'; }
+    while (el.scrollWidth > el.clientWidth + 0.5 && f > (innerWidth < 380 ? 7.5 : 9)){ f -= 0.5; el.style.fontSize = f + 'px'; }
     if (el.scrollWidth > el.clientWidth + 0.5) el.style.wordBreak = 'break-all';   // それでも入らない名前(せまい画面のたわーばとる)は2行に
   });
 }

@@ -1,0 +1,16 @@
+// 家族のつながり。いっしょに暮らす人と、離れて暮らす親、子、きょうだい、夫婦
+(function (root) {
+'use strict';
+const s = (p, m, f) => p.fe ? f : m, near = (p, q) => p.home && typeof p.home === 'object' && q.home && typeof q.home === 'object' && (p.home === q.home || p.home.b === q.home.b && p.home.b.kind === 'villa');
+// q は p の何にあたるか
+const sib = (p, q) => q.age > p.age || q.age === p.age && q.id < p.id ? s(q, 'ani', 'ane') : s(q, 'otouto', 'imouto');
+const sod = p => p.kid || p.tod || p.age < 18 || !!(p.tpl && p.tpl.sch), yome = p => { if (p.kyu) return true; if (p.tl && p.tl.iv && p.tl.iv[0][0] <= p.tl.born + 6 || sod(p)) return false; return !!p.fe && !!p.home && (p.home.b.units.flatMap(u => u.folk || []).concat(p.home.folk || [])).some(q => q !== p && !q.gone && !q.fe && !q.kyu && near(p, q) && Math.abs(q.age - p.age) < 17); }; // あとから家族になった人か
+function same(p, q) { const d = q.age - p.age, a = Math.abs(d), big = Math.min(p.age, q.age) > 17; if (p.sis && q.sis) return sib(p, q); if (p.ie && q.ie === p.ie) return s(q, 'otto', 'tsuma'); if (a < 17) { if (!big || p.tl && q.tl && !yome(p) && !yome(q) && p.tl.iv[0][0] <= p.tl.born + 6 && q.tl.iv[0][0] <= q.tl.born + 6) return sib(p, q); if (p.fe !== q.fe) return s(q, 'otto', 'tsuma'); return 'doukyo'; }
+  if (p.fe !== q.fe && a < 25 && !p.tl && big && !p.home.b.units.some(u => (u.folk || []).some(z => z !== p && z !== q && !z.gone && near(p, z)))) return s(q, 'otto', 'tsuma'); const old = d > 0 ? q : p, yo = d > 0 ? p : q, gi = yome(yo) && yo.age > 17; if (a > 45) return d > 0 ? s(q, 'sofu', 'sobo') : 'mago'; return d > 0 ? gi ? s(q, 'gifu', 'gibo') : s(q, 'chichi', 'haha') : gi ? s(q, 'muko', 'yome') : s(q, 'musuko', 'musume'); }
+function of(G, p) { const l = [], seen = new Set([p]), y = G.year || 2026, add = (q, k, far) => { if (!q || seen.has(q)) return; seen.add(q); l.push({ p: q, k, far }); }; if (p.gone) return l; if (p.kind === 'oya') { add(p.ko, s(p.ko, 'musuko', 'musume'), 0); return l; } if (p.kind === 'en') { if (p.oya) add(p.oya, s(p.oya, 'chichi', 'haha'), 0); return l; }
+  for (const [q, k] of root.BYOIN.kin(G, p)) add(q, k, 0); if (p.kind === 'nyukyo') return l; const par = q => q.haha ? [q.haha, q.chichi] : [], bro = q => q.haha ? q.haha.ko.filter(c => c !== q && !c.gone) : [], w = p.mae != null ? G.people[p.mae] : p;
+  if (p.home && typeof p.home === 'object' && p.home.t === 'home') for (const q of G.people) if (!q.gone && q !== p && near(p, q)) add(q, same(p, q), 0);
+  if (w.yk) { if (w.tsu != null && w.wed && y >= w.wed) add(G.people[w.tsu], s(G.people[w.tsu], 'otto', 'tsuma'), 0); for (const q of par(w)) if (!q.gone) add(root.IE.now(G, q), s(q, 'chichi', 'haha'), 1); for (const q of bro(w)) add(root.IE.now(G, q), sib(w, q), 1); for (const c of w.ko || []) { if (!c.gone) add(root.IE.now(G, c), s(c, 'musuko', 'musume'), 1); for (const m of c.ko || []) if (!m.gone) add(m, 'mago', 1); } }
+  const O = ['otto', 'tsuma', 'chichi', 'haha', 'gifu', 'gibo', 'sofu', 'sobo', 'ani', 'ane', 'otouto', 'imouto', 'musuko', 'musume', 'yome', 'muko', 'mago', 'doukyo']; return l.sort((a, b) => a.far - b.far || O.indexOf(a.k) - O.indexOf(b.k) || b.p.age - a.p.age); }
+root.KIN = { of, same };
+})(typeof window !== 'undefined' ? window : globalThis);
