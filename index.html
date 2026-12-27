@@ -342,6 +342,8 @@ TKL.add('en', {
 });
 TKL.dom(document.body);   // 画面に直接書いた文（HTML）を英語などに置きかえる
 var CHANGELOG = [
+  {v:'0.9.5', d:'2026-12-27', items:['🌐 VOLTAが英語でも遊べるようになりました（英語の画面の「Japanese only」をはずしました）'],
+    en:['🌐 VOLTA is now in English too, so it’s no longer marked “Japanese only”']},
   {v:'0.9.4', d:'2026-12-27', items:['🌐 PHOTONが英語でも遊べるようになりました（英語の画面の「Japanese only」をはずしました）'],
     en:['🌐 PHOTON is now in English too, so it’s no longer marked “Japanese only”']},
   {v:'0.9.3', d:'2026-12-27', items:['🌐 たわーばとるが英語でも遊べるようになりました（英語の画面の「Japanese only」をはずしました）'],
@@ -399,7 +401,7 @@ var GAMES = [
    lb:'#cfeaf6', sb:'#dff0f8', st:'#3b4a54', light:1, pb:'#ef8a6f', pd:'#b9543a', pat:'radial-gradient(circle,rgba(255,255,255,.85) 2.5px,transparent 3.5px)'},
   {id:'photon', name:'PHOTON', desc:T('動いたぶんだけ、宇宙が進む'), tags:[T('⏳ 時を止めてよける'),T('🌌 じっくり')], en:1, url:'/photon/', icon:'/photon/icon-192-v4.png',
    lb:'#070b26', sb:'#0d1440', st:'#e6ecff', pb:'#5b7cfa', pd:'#3d56b8', pat:'radial-gradient(circle,rgba(160,190,255,.55) 1.2px,transparent 2px)'},
-  {id:'volta', name:'VOLTA', desc:T('装置をつないで、電気を届ける'), tags:[T('⚡ 電気をつなぐ'),T('📻 ゆるビート')], url:'/volta/', icon:'/volta/icon-192.png',
+  {id:'volta', name:'VOLTA', desc:T('装置をつないで、電気を届ける'), tags:[T('⚡ 電気をつなぐ'),T('📻 ゆるビート')], en:1, url:'/volta/', icon:'/volta/icon-192.png',
    lb:'#25282d', sb:'#2e3238', st:'#e8e6e1', pb:'#d9a23a', pd:'#9c6f1f', pat:'linear-gradient(rgba(242,193,78,.16) 2px,transparent 2px),linear-gradient(90deg,rgba(242,193,78,.16) 2px,transparent 2px)'}
 ];
 var $ = function(id){ return document.getElementById(id); };
